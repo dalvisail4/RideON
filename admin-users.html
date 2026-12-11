@@ -1,69 +1,320 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
-  <title>Admin Users | RideON</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RideON — Executive Member Directory</title>
 
-  <!-- Tailwind -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tailwind + Fonts + FA -->
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Syne:wght@600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <!-- GSAP + Lenis + Supabase -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
+    :root {
+      --bg-void: #05070b;
+      --bg-surface: #0b0f17;
+      --bg-card: #101622;
+      --gold: #e2be53;
+      --gold-soft: #f7e6ad;
+      --gold-deep: #9c7a1c;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
-      background: #f7f8e8;
-      font-family: sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(circle at 18% 15%, rgba(226, 190, 83, 0.1) 0%, transparent 45%),
+        radial-gradient(circle at 82% 85%, rgba(59, 130, 246, 0.07) 0%, transparent 45%);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-syne {
+      font-family: 'Syne', sans-serif;
+    }
+
+    .font-serif-lux {
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    /* ================= FILM GRAIN & SCROLL LINE ================= */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    #scrollProgress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold-deep), var(--gold), #fff5d6);
+      z-index: 110;
+    }
+
+    /* ================= FLOATING PILL NAVBAR ================= */
+    .nav-shell {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 1360px;
+      z-index: 60;
+      background: rgba(11, 15, 23, 0.82);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 9999px;
+      padding: 12px 26px;
+    }
+
+    .nav-item {
+      color: rgba(248, 250, 252, 0.72);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      transition: color 0.3s ease;
+    }
+
+    .nav-item:hover,
+    .nav-item.active {
+      color: var(--gold);
+    }
+
+    /* ================= PANELS, KPI TILES & INPUTS ================= */
+    .cinema-panel {
+      background: linear-gradient(180deg, #131b2b 0%, #0b0f17 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 28px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.72);
+    }
+
+    .kpi-tile {
+      background: rgba(16, 22, 34, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 22px;
+      transition: transform 0.35s ease, border-color 0.35s ease;
+    }
+
+    .kpi-tile:hover {
+      transform: translateY(-4px);
+      border-color: rgba(226, 190, 83, 0.45);
+    }
+
+    .cinema-input {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      border-radius: 14px;
+      font-size: 13px;
+      transition: border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .cinema-input:focus {
+      outline: none;
+      border-color: var(--gold);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .filter-pill {
+      padding: 8px 16px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #94a3b8;
+      background: rgba(255, 255, 255, 0.03);
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+
+    .filter-pill:hover {
+      color: #ffffff;
+      border-color: rgba(226, 190, 83, 0.4);
+    }
+
+    .filter-pill.active {
+      background: linear-gradient(135deg, #f3d77c 0%, #d4af37 100%);
+      color: #05070b;
+      border-color: transparent;
+      box-shadow: 0 6px 18px rgba(226, 190, 83, 0.35);
+    }
+
+    /* Table Row Styling */
+    .ledger-row {
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      transition: background 0.25s ease;
+    }
+
+    .ledger-row:hover {
+      background: rgba(226, 190, 83, 0.05);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #05070b;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #232d42;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--gold);
     }
   </style>
 </head>
 
-<body class="min-h-screen">
+<body>
+  <div class="film-grain"></div>
+  <div id="scrollProgress"></div>
 
- <!-- NAVBAR -->
-<header class="bg-white shadow px-10 py-4 flex justify-between items-center fixed top-0 w-full z-50">
+  <!-- ================= FLOATING PILL NAVBAR ================= -->
+  <nav class="nav-shell flex items-center justify-between">
+    <a href="javascript:void(0)"
+      onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'"
+      class="flex items-center gap-3 group">
+      <div class="w-9 h-9 rounded-full flex items-center justify-center border border-yellow-500 border-opacity-40 bg-yellow-500 bg-opacity-10">
+        <i class="fa-solid fa-shield-halved text-sm" style="color: var(--gold);"></i>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <span class="text-xl font-extrabold tracking-[0.14em] text-white font-syne">
+          RIDE<span style="color: var(--gold);">ON</span>
+        </span>
+        <span class="hidden sm:inline-block text-[10px] font-extrabold uppercase tracking-[0.2em] px-2.5 py-0.5 rounded-full border border-yellow-500 border-opacity-35"
+          style="background: rgba(226,190,83,0.12); color: var(--gold-soft);">
+          Command
+        </span>
+      </div>
+    </a>
 
-  <a href="javascript:void(0)" onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'"
-     class="text-3xl font-bold"
-     style="font-family:'Cinzel'">
-   <a href="javascript:void(0)" onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'" onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'" onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'"><div class="text-2xl font-bold" style="font-family:'Cinzel'">Ride<span class="text-gray-600">ON</span></div></a>
-  </a>
+    <div class="hidden md:flex items-center gap-8">
+      <a href="admin-home.html" class="nav-item">Control Center</a>
+      <a href="admin-dashboard.html" class="nav-item">Dashboard</a>
+      <a href="addcar.html" class="nav-item">Add Cars</a>
+      <a href="offer.html" class="nav-item">Offers</a>
+      <a href="admin-users.html" class="nav-item active">Users</a>
+    </div>
 
+    <button onclick="adminLogout()"
+      class="px-4 py-2 rounded-full border border-red-500 border-opacity-35 bg-red-500 bg-opacity-10 hover:bg-red-500 hover:text-white text-red-400 text-xs font-bold uppercase tracking-wider transition flex items-center gap-2 cursor-pointer">
+      <span>Logout</span>
+      <i class="fas fa-sign-out-alt text-[11px]"></i>
+    </button>
+  </nav>
 
-    <div class="flex gap-4">
-      <a href="admin-dashboard.html" class="font-medium text-gray-700">
-        Dashboard
-      </a>
-      <button onclick="adminLogout()" class="text-red-600 font-semibold">
-        Logout
+  <!-- ================= ADMIN CONTENT ================= -->
+  <main id="adminContent" class="max-w-7xl mx-auto pt-32 pb-20 px-6 md:px-10" style="display:none;">
+
+    <!-- PAGE HEADER -->
+    <div class="users-reveal flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+      <div>
+        <span class="text-[10px] font-bold uppercase tracking-[0.28em]" style="color: var(--gold);">
+          Executive Access Ledger
+        </span>
+        <h1 class="font-syne text-4xl sm:text-5xl font-extrabold text-white mt-1.5">
+          Member <span class="italic font-serif-lux font-normal text-5xl sm:text-6xl" style="color: var(--gold);">Directory</span>
+        </h1>
+      </div>
+
+      <button onclick="loadUsers()"
+        class="self-start md:self-auto px-5 py-3 rounded-xl border border-white border-opacity-15 hover:border-yellow-400 bg-white bg-opacity-5 text-xs font-bold uppercase tracking-wider text-gray-200 hover:text-yellow-300 transition flex items-center gap-2 cursor-pointer">
+        <i class="fa-solid fa-rotate text-xs" style="color: var(--gold);"></i> Refresh Directory
       </button>
     </div>
-  </header>
 
-  <!-- 🔒 ADMIN CONTENT -->
-  <main
-    id="adminContent"
-    class="max-w-6xl mx-auto p-6"
-    style="display:none;"
-  >
-    <h2 class="text-2xl font-bold mb-6">All Users</h2>
+    <!-- KPI TELEMETRY STRIP -->
+    <div class="users-reveal grid grid-cols-1 sm:grid-cols-3 gap-5 mb-10">
+      <div class="kpi-tile p-6">
+        <p class="text-[10px] uppercase tracking-[0.22em] text-gray-400">Total Accounts</p>
+        <p id="kpiTotalUsers" class="font-syne text-3xl font-extrabold text-white mt-1.5">0</p>
+      </div>
+      <div class="kpi-tile p-6">
+        <p class="text-[10px] uppercase tracking-[0.22em] text-gray-400">Standard Members</p>
+        <p id="kpiMemberUsers" class="font-syne text-3xl font-extrabold mt-1.5" style="color: var(--gold);">0</p>
+      </div>
+      <div class="kpi-tile p-6">
+        <p class="text-[10px] uppercase tracking-[0.22em] text-gray-400">Admin Operators</p>
+        <p id="kpiAdminUsers" class="font-syne text-3xl font-extrabold text-emerald-400 mt-1.5">0</p>
+      </div>
+    </div>
 
-    <div class="bg-white rounded-xl shadow overflow-hidden">
-      <table class="w-full text-left border-collapse">
-        <thead class="bg-gray-100">
-          <tr>
-            <th class="px-6 py-4">#</th>
-            <th class="px-6 py-4">Name</th>
-            <th class="px-6 py-4">Email</th>
-            <th class="px-6 py-4">Joined</th>
-          </tr>
-        </thead>
+    <!-- USERS LEDGER PANEL -->
+    <div class="users-reveal cinema-panel p-6 sm:p-8">
 
-        <tbody id="userTable">
-          <tr>
-            <td colspan="4" class="text-center py-6 text-gray-500">
-              Loading users...
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <!-- Search & Role Filter Toolbar -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 mb-6 border-b border-white border-opacity-10">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="setRoleFilter('all', this)" class="filter-pill active">All Accounts</button>
+          <button type="button" onclick="setRoleFilter('user', this)" class="filter-pill">Members</button>
+          <button type="button" onclick="setRoleFilter('admin', this)" class="filter-pill">Admins</button>
+        </div>
+
+        <div class="relative w-full lg:w-80">
+          <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 text-xs"></i>
+          <input id="userSearchInput" type="text" placeholder="Search by name or email..."
+            class="cinema-input w-full pl-10 pr-4 py-2.5">
+        </div>
+      </div>
+
+      <!-- Responsive Directory Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="text-[11px] font-bold uppercase tracking-[0.18em] text-gray-400 border-b border-white border-opacity-10">
+              <th class="px-5 py-4">#</th>
+              <th class="px-5 py-4">Member</th>
+              <th class="px-5 py-4">Email Address</th>
+              <th class="px-5 py-4">Access Role</th>
+              <th class="px-5 py-4">Joined</th>
+            </tr>
+          </thead>
+
+          <tbody id="userTable" class="text-sm">
+            <tr>
+              <td colspan="5" class="text-center py-10 text-gray-400">
+                <i class="fa-solid fa-circle-notch fa-spin text-xl mb-2" style="color: var(--gold);"></i>
+                <p class="text-xs uppercase tracking-[0.22em]">Loading users...</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
     </div>
   </main>
 
@@ -71,13 +322,36 @@
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
 
   <script>
+    // Lenis Smooth Scroll & Progress Bar
+    const lenis = new Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true
+    });
+    function raf(time) {
+      lenis.raf(time);
+      requestAnimationFrame(raf);
+    }
+    requestAnimationFrame(raf);
+
+    const scrollProgress = document.getElementById("scrollProgress");
+    window.addEventListener("scroll", () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (scrollProgress) {
+        scrollProgress.style.width = (docHeight > 0 ? (scrollTop / docHeight) * 100 : 0) + "%";
+      }
+    });
+
     const supabaseClient = supabase.createClient(
       "https://ecuvhnvpajodymdibuwt.supabase.co",
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjdXZobnZwYWpvZHltZGlidXd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk5MjA0ODcsImV4cCI6MjA4NTQ5NjQ4N30.qJclkXxnYjPu7vSZD4MGyJch6n4pCjcd9HiD8hdM31g"
-
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjdXZobnZwYWpvZHltZGlidXd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk5MjA0ODcsImV4cCI6MjA4NTQ5NjQ4N30.qJclkXxnYjPu7vSZD4MGyJch6n4pCjcd9HiD8hdM31g"
     );
 
-    // 🔐 PROTECT PAGE
+    let cachedUsers = [];
+    let currentRoleFilter = "all";
+
+    // PROTECT PAGE
     async function protectAdminUsers() {
       const { data: { user } } = await supabaseClient.auth.getUser();
 
@@ -86,7 +360,7 @@
         return;
       }
 
-      const role = user.user_metadata?.role || "user";
+      const role = user.user_metadata?.role || localStorage.getItem("userRole") || "user";
 
       if (role !== "admin") {
         alert("Unauthorized access. Admin only.");
@@ -95,10 +369,17 @@
       }
 
       document.getElementById("adminContent").style.display = "block";
+      gsap.from(".users-reveal", {
+        y: 26,
+        opacity: 0,
+        duration: 0.85,
+        stagger: 0.12,
+        ease: "power3.out"
+      });
       loadUsers();
     }
 
-    // 👥 LOAD USERS
+    // LOAD USERS
     async function loadUsers() {
       const table = document.getElementById("userTable");
 
@@ -111,20 +392,64 @@
         console.error("Supabase Error:", error);
         table.innerHTML = `
           <tr>
-            <td colspan="4" class="text-center py-6 text-red-500 font-bold">
-              Database Error: ${error.message}<br><br>
-              <span class="text-sm font-normal text-gray-600">Ensure your public.users table has a RLS policy allowing Admins to SELECT!</span>
+            <td colspan="5" class="text-center py-8 text-red-400 font-bold">
+              Database Error: ${error.message}<br>
+              <span class="text-xs font-normal text-gray-400">Ensure your public.users table has an RLS policy allowing Admins to SELECT.</span>
             </td>
           </tr>
         `;
         return;
       }
 
-      if (!users || users.length === 0) {
+      cachedUsers = users || [];
+      updateUserKPIs(cachedUsers);
+      renderUsersTable();
+    }
+
+    function updateUserKPIs(users) {
+      let memberCount = 0;
+      let adminCount = 0;
+
+      users.forEach(u => {
+        const r = (u.role || "user").toLowerCase();
+        if (r === "admin") adminCount++;
+        else memberCount++;
+      });
+
+      document.getElementById("kpiTotalUsers").textContent = users.length;
+      document.getElementById("kpiMemberUsers").textContent = memberCount;
+      document.getElementById("kpiAdminUsers").textContent = adminCount;
+    }
+
+    function setRoleFilter(role, btn) {
+      currentRoleFilter = role;
+      document.querySelectorAll(".filter-pill").forEach(p => p.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderUsersTable();
+    }
+
+    document.getElementById("userSearchInput").addEventListener("input", renderUsersTable);
+
+    function renderUsersTable() {
+      const table = document.getElementById("userTable");
+      const query = (document.getElementById("userSearchInput")?.value || "").toLowerCase().trim();
+
+      const filtered = cachedUsers.filter(u => {
+        const r = (u.role || "user").toLowerCase();
+        if (currentRoleFilter !== "all" && r !== currentRoleFilter) return false;
+        if (query) {
+          const name = (u.name || "").toLowerCase();
+          const email = (u.email || "").toLowerCase();
+          if (!name.includes(query) && !email.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
         table.innerHTML = `
           <tr>
-            <td colspan="4" class="text-center py-6 text-gray-500">
-              No users found perfectly matches the public.users database. Create a new user account to see them here!
+            <td colspan="5" class="text-center py-10 text-gray-400">
+              No matching users found in the directory.
             </td>
           </tr>
         `;
@@ -133,24 +458,45 @@
 
       table.innerHTML = "";
 
-      users.forEach((u, index) => {
+      filtered.forEach((u, index) => {
+        const displayName = u.name || (u.email ? u.email.split("@")[0] : "Member");
+        const initial = displayName.charAt(0).toUpperCase();
+        const role = (u.role || "user").toLowerCase();
+        const joinedDate = u.created_at ? new Date(u.created_at).toLocaleDateString() : "—";
+
+        const roleBadge = role === "admin"
+          ? `<span class="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest border border-yellow-500 border-opacity-35" style="background: rgba(226,190,83,0.14); color: var(--gold-soft);">Admin</span>`
+          : `<span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-white bg-opacity-5 text-gray-300 border border-white border-opacity-10">Member</span>`;
+
         table.innerHTML += `
-          <tr class="border-t hover:bg-gray-50">
-            <td class="px-6 py-4">${index + 1}</td>
-            <td class="px-6 py-4">${u.name || "-"}</td>
-            <td class="px-6 py-4">${u.email}</td>
-            <td class="px-6 py-4">
-              ${new Date(u.created_at).toLocaleDateString()}
+          <tr class="ledger-row">
+            <td class="px-5 py-4 font-mono text-xs text-gray-400">${index + 1}</td>
+
+            <td class="px-5 py-4">
+              <div class="flex items-center gap-3.5">
+                <div class="w-9 h-9 rounded-full flex items-center justify-center font-syne font-extrabold text-xs text-black flex-shrink-0"
+                  style="background: linear-gradient(135deg, #f3d77c 0%, #d4af37 100%);">
+                  ${initial}
+                </div>
+                <span class="font-syne font-bold text-white">${u.name || "-"}</span>
+              </div>
             </td>
+
+            <td class="px-5 py-4 text-gray-300">${u.email || "-"}</td>
+
+            <td class="px-5 py-4">${roleBadge}</td>
+
+            <td class="px-5 py-4 text-gray-400 text-xs font-medium">${joinedDate}</td>
           </tr>
         `;
       });
     }
 
-    // 🚪 LOGOUT
+    // LOGOUT
     async function adminLogout() {
       await supabaseClient.auth.signOut();
-localStorage.removeItem('userRole');
+      localStorage.removeItem("userRole");
+      sessionStorage.clear();
       window.location.replace("log.html");
     }
 
@@ -158,4 +504,5 @@ localStorage.removeItem('userRole');
   </script>
 
 </body>
+
 </html>

@@ -1,273 +1,639 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-  <title>Secure Checkout | RideON</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RideON — Concierge Payment Gateway</title>
+
+  <!-- Tailwind + Fonts + FA -->
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Syne:wght@600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <!-- GSAP & Supabase -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
-    body { background:#f5f5f2; }
-
-    .tab-active {
-      border-bottom:3px solid #d4af37;
-      color:#b8860b;
-      font-weight:600;
+    :root {
+      --bg-void: #05070b;
+      --bg-surface: #0b0f17;
+      --bg-card: #101622;
+      --gold: #e2be53;
+      --gold-soft: #f7e6ad;
+      --gold-deep: #9c7a1c;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
     }
 
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(circle at 18% 20%, rgba(226, 190, 83, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 82% 80%, rgba(59, 130, 246, 0.08) 0%, transparent 45%);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-syne {
+      font-family: 'Syne', sans-serif;
+    }
+
+    .font-serif-lux {
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    /* ================= FILM GRAIN ================= */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* ================= FLOATING PILL NAVBAR ================= */
+    .nav-shell {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 1320px;
+      z-index: 60;
+      background: rgba(11, 15, 23, 0.8);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 9999px;
+      padding: 12px 26px;
+    }
+
+    /* ================= GLASS PANELS & INPUTS ================= */
+    .cinema-panel {
+      background: linear-gradient(180deg, #121927 0%, #0b0f17 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 28px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.72);
+    }
+
+    .cinema-field {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 500;
+      transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .cinema-field::placeholder {
+      color: #64748b;
+    }
+
+    .cinema-field:focus {
+      outline: none;
+      border-color: var(--gold);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 0 0 3px rgba(226, 190, 83, 0.16);
+    }
+
+    /* ================= PAYMENT METHOD TABS ================= */
+    .pay-tab {
+      position: relative;
+      color: #94a3b8;
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      padding-bottom: 12px;
+      transition: color 0.3s ease;
+      cursor: pointer;
+    }
+
+    .pay-tab:hover {
+      color: #f8fafc;
+    }
+
+    .pay-tab.tab-active {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .pay-tab.tab-active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2.5px;
+      background: linear-gradient(90deg, var(--gold-deep), var(--gold));
+      border-radius: 9999px;
+      box-shadow: 0 0 12px rgba(226, 190, 83, 0.8);
+    }
+
+    /* ================= VIRTUAL LUXURY METAL CARD ================= */
+    .metal-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #1b2436 0%, #0b0f17 55%, #1e1910 100%);
+      border: 1px solid rgba(226, 190, 83, 0.38);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .metal-card::before {
+      content: '';
+      position: absolute;
+      top: -40%;
+      right: -20%;
+      width: 240px;
+      height: 240px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(226, 190, 83, 0.25) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* ================= UPI OPTION CARDS ================= */
+    .upi-option {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .upi-option:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(226, 190, 83, 0.45);
+      transform: translateY(-2px);
+    }
+
+    .upi-option.upi-selected {
+      background: rgba(226, 190, 83, 0.12);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(226, 190, 83, 0.25);
+    }
+
+    /* ================= GOLD CINEMA BUTTON ================= */
+    .btn-gold-cinema {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #f3d77c 0%, #d4af37 55%, #a17e1b 100%);
+      color: #05070b;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+    }
+
+    .btn-gold-cinema::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+      transform: skewX(-22deg);
+      transition: left 0.75s ease;
+    }
+
+    .btn-gold-cinema:hover::after {
+      left: 150%;
+    }
+
+    .btn-gold-cinema:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 40px rgba(226, 190, 83, 0.45);
+    }
+
+    /* ================= PROCESSING LOADER & CHECKMARK ================= */
     .loader {
-      border:4px solid #f3f3f3;
-      border-top:4px solid #d4af37;
-      border-radius:50%;
-      width:60px;
-      height:60px;
-      animation:spin 1s linear infinite;
-      margin:auto;
+      border: 3px solid rgba(255, 255, 255, 0.12);
+      border-top: 3px solid var(--gold);
+      border-radius: 50%;
+      width: 62px;
+      height: 62px;
+      animation: spin 0.9s linear infinite;
+      margin: auto;
     }
 
     @keyframes spin {
-      0% {transform:rotate(0deg);}
-      100% {transform:rotate(360deg);}
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
     }
 
-    .checkmark {
-      font-size:70px;
-      color:#16a34a;
-      animation:pop 0.4s ease forwards;
+    .checkmark-badge {
+      width: 72px;
+      height: 72px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #f3d77c 0%, #d4af37 100%);
+      color: #05070b;
+      font-size: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: auto;
+      animation: pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     @keyframes pop {
-      0% {transform:scale(0);opacity:0;}
-      100% {transform:scale(1);opacity:1;}
+      0% { transform: scale(0); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
     }
   </style>
 </head>
 
-<body class="min-h-screen flex items-center justify-center">
+<body class="pt-28 pb-16 px-5 md:px-10">
+  <div class="film-grain"></div>
 
-<!-- NAVBAR -->
-<nav class="fixed top-0 left-0 w-full bg-white shadow-md border-b z-50">
-  <a href="javascript:void(0)" onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'" onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'" onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'"><div class="px-6 py-4 text-2xl font-bold">
-    Ride<span class="text-gray-600">ON</span>
-  </div></a>
-</nav>
+  <!-- ================= FLOATING PILL NAVBAR ================= -->
+  <nav class="nav-shell flex items-center justify-between">
+    <a href="javascript:void(0)"
+      onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'"
+      class="flex items-center gap-3 group">
+      <div class="w-9 h-9 rounded-full flex items-center justify-center border border-yellow-500 border-opacity-40 bg-yellow-500 bg-opacity-10">
+        <i class="fa-solid fa-car-side text-sm" style="color: var(--gold);"></i>
+      </div>
+      <span class="text-xl font-extrabold tracking-[0.14em] text-white font-syne">
+        RIDE<span style="color: var(--gold);">ON</span>
+      </span>
+    </a>
 
-<div style="height:80px;"></div>
+    <div class="hidden sm:flex items-center gap-2 text-[11px] uppercase tracking-[0.22em] text-gray-300">
+      <i class="fa-solid fa-lock text-xs" style="color: var(--gold);"></i>
+      <span>256-Bit Encrypted Gateway</span>
+    </div>
 
-<div class="bg-white shadow-2xl rounded-2xl w-[950px] overflow-hidden">
-  <div class="flex">
+    <a href="bookcon.html"
+      class="px-4 py-2 rounded-full border border-white border-opacity-15 hover:border-yellow-400 text-xs font-semibold uppercase tracking-wider text-gray-200 hover:text-yellow-300 transition flex items-center gap-2">
+      <i class="fa-solid fa-arrow-left text-[10px]"></i> Dossier
+    </a>
+  </nav>
 
-    <!-- LEFT SECTION -->
-    <div class="w-2/3 p-10">
+  <!-- ================= MAIN PAYMENT CONTAINER (12-COL GRID) ================= -->
+  <main class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pay-reveal">
 
-      <h2 class="text-2xl font-bold mb-6">Secure Payment</h2>
+    <!-- LEFT SECTION: PAYMENT METHODS (7 COLS) -->
+    <section class="lg:col-span-7 cinema-panel p-7 sm:p-10">
 
-      <!-- TABS -->
-      <div class="flex gap-8 border-b mb-8 text-gray-600">
-        <button id="tab-card" class="tab-active pb-2">Cards</button>
-        <button id="tab-upi" class="pb-2">UPI</button>
-        <button id="tab-net" class="pb-2">Net Banking</button>
+      <div class="mb-7">
+        <span class="text-[10px] font-bold uppercase tracking-[0.28em]" style="color: var(--gold);">
+          Concierge Settlement
+        </span>
+        <h1 class="font-syne text-2xl sm:text-3xl font-extrabold text-white mt-1.5">
+          Secure Payment
+        </h1>
       </div>
 
-      <!-- CARD -->
-      <div id="content-card" class="tab-content">
-        <label class="text-sm text-gray-600">Card Number</label>
-        <input placeholder="1234 5678 9012 3456"
-          class="w-full border p-3 rounded-lg mt-1 mb-4">
+      <!-- PAYMENT TABS -->
+      <div class="flex items-center gap-8 border-b border-white border-opacity-10 mb-8">
+        <button type="button" id="tab-card" class="pay-tab tab-active flex items-center gap-2">
+          <i class="fa-regular fa-credit-card"></i> Cards
+        </button>
+        <button type="button" id="tab-upi" class="pay-tab flex items-center gap-2">
+          <i class="fa-solid fa-mobile-screen-button"></i> UPI
+        </button>
+        <button type="button" id="tab-net" class="pay-tab flex items-center gap-2">
+          <i class="fa-solid fa-building-columns"></i> Net Banking
+        </button>
+      </div>
 
-        <div class="flex gap-4">
-          <div class="w-1/2">
-            <label class="text-sm text-gray-600">Expiry</label>
-            <input placeholder="MM/YY"
-              class="w-full border p-3 rounded-lg mt-1">
+      <!-- TAB 1: CARDS + LIVE VIRTUAL CARD PREVIEW -->
+      <div id="content-card" class="tab-content space-y-6">
+        <!-- Interactive Virtual Metal Card -->
+        <div class="metal-card p-6 text-white">
+          <div class="flex items-center justify-between mb-6">
+            <span class="text-[10px] font-bold uppercase tracking-[0.26em]" style="color: var(--gold);">
+              RideON Prestige Pass
+            </span>
+            <i class="fa-solid fa-wifi rotate-90 text-gray-400 text-sm"></i>
           </div>
-          <div class="w-1/2">
-            <label class="text-sm text-gray-600">CVV</label>
-            <input placeholder="123"
-              class="w-full border p-3 rounded-lg mt-1">
+          <p id="previewCardNum" class="font-mono text-lg sm:text-xl tracking-[0.2em] text-gray-100 mb-6">
+            •••• •••• •••• ••••
+          </p>
+          <div class="flex items-end justify-between text-xs">
+            <div>
+              <p class="text-[9px] uppercase tracking-widest text-gray-400">Cardholder</p>
+              <p id="previewCardHolder" class="font-semibold uppercase tracking-wider mt-0.5 text-gray-200">
+                VALUED MEMBER
+              </p>
+            </div>
+            <div class="text-right">
+              <p class="text-[9px] uppercase tracking-widest text-gray-400">Expires</p>
+              <p id="previewCardExp" class="font-mono font-semibold mt-0.5 text-gray-200">MM/YY</p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-[0.18em] text-gray-300 mb-2">
+            Card Number
+          </label>
+          <input id="cardNumberInput" maxlength="19" placeholder="1234 5678 9012 3456"
+            class="cinema-field p-4 font-mono">
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-[0.18em] text-gray-300 mb-2">
+              Expiry Date
+            </label>
+            <input id="cardExpiryInput" maxlength="5" placeholder="MM/YY"
+              class="cinema-field p-4 font-mono">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-[0.18em] text-gray-300 mb-2">
+              Security CVV
+            </label>
+            <input id="cardCvvInput" type="password" maxlength="4" placeholder="•••"
+              class="cinema-field p-4 font-mono">
           </div>
         </div>
       </div>
 
-      <!-- UPI -->
-      <div id="content-upi" class="tab-content hidden">
+      <!-- TAB 2: UPI -->
+      <div id="content-upi" class="tab-content hidden space-y-6">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-gray-300 mb-3">
+            Instant UPI App
+          </p>
 
-  <p class="text-sm text-gray-600 mb-4">Choose UPI App</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Paytm / PhonePe ID preserved -->
+            <div onclick="selectUpi('phonepe')" id="upi-phonepe" class="upi-option flex items-center justify-between">
+              <div class="flex items-center gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-white p-1.5 flex items-center justify-center">
+                  <img src="https://cdn-icons-png.flaticon.com/512/825/825454.png" alt="Paytm" class="h-6">
+                </div>
+                <div>
+                  <span class="font-bold text-sm text-white block">Paytm UPI</span>
+                  <span class="text-[11px] text-gray-400">Zero convenience fee</span>
+                </div>
+              </div>
+              <i class="fa-solid fa-circle-check text-sm opacity-40"></i>
+            </div>
 
-  <div class="grid grid-cols-2 gap-4 mb-6">
+            <!-- Google Pay -->
+            <div onclick="selectUpi('gpay')" id="upi-gpay" class="upi-option flex items-center justify-between">
+              <div class="flex items-center gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-white p-1.5 flex items-center justify-center">
+                  <img src="https://cdn-icons-png.flaticon.com/512/6124/6124998.png" alt="Google Pay" class="h-6">
+                </div>
+                <div>
+                  <span class="font-bold text-sm text-white block">Google Pay</span>
+                  <span class="text-[11px] text-gray-400">Instant confirmation</span>
+                </div>
+              </div>
+              <i class="fa-solid fa-circle-check text-sm opacity-40"></i>
+            </div>
+          </div>
+        </div>
 
-    <!-- PhonePe -->
-    <div onclick="selectUpi('phonepe')"
-         id="upi-phonepe"
-         class="border rounded-xl p-4 cursor-pointer hover:shadow-md transition">
-
-      <div class="flex items-center gap-3">
-  <img src="https://cdn-icons-png.flaticon.com/512/825/825454.png"
-       class="h-8">
-  <span class="font-semibold">Paytm</span>
-</div>
-    </div>
-
-    <!-- Google Pay -->
-    <div onclick="selectUpi('gpay')"
-         id="upi-gpay"
-         class="border rounded-xl p-4 cursor-pointer hover:shadow-md transition">
-
-     <div class="flex items-center gap-3">
-  <img src="https://cdn-icons-png.flaticon.com/512/6124/6124998.png"
-     class="h-8">
-  <span class="font-semibold">Google Pay</span>
-</div>
-    </div>
-
-  </div>
-
-  <p class="text-sm text-gray-500 mb-2">Or Enter UPI ID</p>
-
-  <input id="upiId"
-         placeholder="example@upi"
-         class="w-full border p-3 rounded-lg">
-
-</div>
-
-      <!-- NET BANKING -->
-      <div id="content-net" class="tab-content hidden">
-        <label class="text-sm text-gray-600">Select Bank</label>
-        <select class="w-full border p-3 rounded-lg mt-1">
-          <option>SBI</option>
-          <option>HDFC</option>
-          <option>ICICI</option>
-          <option>Axis Bank</option>
-        </select>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-[0.18em] text-gray-300 mb-2">
+            Or Enter Virtual Payment Address (UPI ID)
+          </label>
+          <input id="upiId" placeholder="yourname@okaxis / yourname@ybl" class="cinema-field p-4">
+        </div>
       </div>
 
+      <!-- TAB 3: NET BANKING -->
+      <div id="content-net" class="tab-content hidden space-y-5">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-[0.18em] text-gray-300 mb-2">
+            Select Clearing Bank
+          </label>
+          <select class="cinema-field p-4 bg-gray-900">
+            <option class="bg-gray-900">State Bank of India (SBI)</option>
+            <option class="bg-gray-900">HDFC Bank</option>
+            <option class="bg-gray-900">ICICI Bank</option>
+            <option class="bg-gray-900">Axis Bank</option>
+            <option class="bg-gray-900">Kotak Mahindra Bank</option>
+          </select>
+        </div>
+        <p class="text-xs text-gray-400 leading-relaxed">
+          You will be securely authenticated via your bank's encrypted net-banking portal.
+        </p>
+      </div>
+
+      <!-- PAY CTA -->
       <button id="payBtn"
-        class="w-full bg-black hover:bg-gray-800 text-white py-3 rounded-lg mt-10 text-lg font-semibold">
-        Pay Now
+        class="btn-gold-cinema w-full py-4.5 py-4 rounded-2xl mt-9 text-sm sm:text-base flex items-center justify-center gap-3 cursor-pointer">
+        <i class="fa-solid fa-shield-halved text-xs"></i>
+        <span>Pay Now</span>
       </button>
 
-      <div class="mt-6 text-sm text-gray-500">
-        100% Secure Payments • PCI DSS Compliant • Encrypted Gateway
+      <!-- TRUST FOOTER -->
+      <div class="mt-6 pt-5 border-t border-white border-opacity-10 flex flex-wrap items-center justify-center gap-4 text-[11px] text-gray-400 uppercase tracking-wider">
+        <span><i class="fa-solid fa-lock mr-1" style="color: var(--gold);"></i> PCI DSS Level 1</span>
+        <span>&bull;</span>
+        <span>256-Bit SSL</span>
+        <span>&bull;</span>
+        <span>Instant Receipt</span>
       </div>
 
-    </div>
+    </section>
 
-    <!-- RIGHT SUMMARY -->
-    <div class="w-1/3 bg-gray-50 p-8 border-l">
-      <h3 class="font-semibold text-lg mb-6">Order Summary</h3>
-      <div class="bg-white rounded-xl shadow p-6">
-        <p class="text-gray-500 text-sm mb-2">RideON Car Rental</p>
-        <div class="flex justify-between text-lg font-bold border-t pt-4">
-          <span>Total Amount</span>
-          <span>₹ <span id="amount">0</span></span>
+    <!-- RIGHT SECTION: ORDER SUMMARY (5 COLS) -->
+    <aside class="lg:col-span-5 cinema-panel p-7 sm:p-9 lg:sticky lg:top-28">
+      <div class="flex items-center justify-between pb-5 mb-6 border-b border-white border-opacity-10">
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-[0.24em]" style="color: var(--gold);">
+            Reservation Summary
+          </p>
+          <h2 class="font-syne text-xl font-bold text-white mt-1">RideON Concierge</h2>
+        </div>
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center border border-yellow-500 border-opacity-30"
+          style="background: rgba(226,190,83,0.1); color: var(--gold);">
+          <i class="fa-solid fa-receipt"></i>
         </div>
       </div>
-    </div>
 
+      <div id="vehicleMeta" class="space-y-3 text-sm mb-6">
+        <div class="flex justify-between items-center">
+          <span class="text-gray-400">Service</span>
+          <span class="font-semibold text-white">RideON Car Rental</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-gray-400">Vehicle</span>
+          <span id="summaryCarName" class="font-semibold text-gray-200">Reserved Fleet</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-gray-400">Gateway Fee</span>
+          <span class="font-semibold text-emerald-400">₹0 (Waived)</span>
+        </div>
+      </div>
+
+      <div class="rounded-2xl p-6 border border-yellow-500 border-opacity-30"
+        style="background: linear-gradient(135deg, rgba(226,190,83,0.14) 0%, rgba(226,190,83,0.03) 100%);">
+        <p class="text-[10px] font-bold uppercase tracking-[0.24em] mb-2" style="color: var(--gold);">
+          Total Amount Due
+        </p>
+        <div class="font-syne text-4xl font-extrabold text-white flex items-baseline gap-1.5">
+          <span>₹</span>
+          <span id="amount">0</span>
+        </div>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- ================= ENCRYPTED PROCESSING MODAL (PRESERVED IDs) ================= -->
+  <div id="processingModal"
+    class="fixed inset-0 bg-black bg-opacity-80 backdrop-blur-md flex items-center justify-center hidden z-50 px-4">
+    <div class="cinema-panel p-10 text-center w-full max-w-sm border border-yellow-500 border-opacity-35">
+      <div id="loaderSection">
+        <div class="loader mb-5"></div>
+        <h3 class="font-syne text-lg font-bold text-white">Authorizing Payment</h3>
+        <p class="text-xs text-gray-400 mt-1.5 tracking-wider uppercase">Encrypting transaction...</p>
+      </div>
+      <div id="successSection" class="hidden">
+        <div class="checkmark-badge mb-5">
+          <i class="fa-solid fa-check"></i>
+        </div>
+        <h3 class="font-syne text-xl font-extrabold text-white">Payment Successful</h3>
+        <p class="text-xs text-gray-400 mt-1.5 uppercase tracking-widest">Generating dispatch pass...</p>
+      </div>
+    </div>
   </div>
-</div>
 
-<!-- MODAL -->
-<div id="processingModal"
-     class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden">
-  <div class="bg-white p-10 rounded-2xl text-center w-80">
-    <div id="loaderSection">
-      <div class="loader mb-4"></div>
-      <p class="font-semibold">Processing Payment...</p>
-    </div>
-    <div id="successSection" class="hidden">
-      <div class="checkmark">✔</div>
-      <p class="font-bold text-green-600 mt-3">Payment Successful</p>
-    </div>
-  </div>
-</div>
-
-<script>
-const { createClient } = supabase;
-
-const supabaseClient = createClient(
-  "https://ecuvhnvpajodymdibuwt.supabase.co",
-   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjdXZobnZwYWpvZHltZGlidXd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk5MjA0ODcsImV4cCI6MjA4NTQ5NjQ4N30.qJclkXxnYjPu7vSZD4MGyJch6n4pCjcd9HiD8hdM31g"
-
-);
-
-const bookingId = localStorage.getItem("bookingId");
-
-/* TAB SWITCH */
-["card","upi","net"].forEach(tab => {
-  document.getElementById("tab-"+tab).addEventListener("click", () => {
-
-    ["card","upi","net"].forEach(t => {
-      document.getElementById("tab-"+t).classList.remove("tab-active");
-      document.getElementById("content-"+t).classList.add("hidden");
+  <script>
+    // Subtle GSAP Entrance
+    gsap.from(".pay-reveal", {
+      y: 28,
+      opacity: 0,
+      duration: 0.85,
+      ease: "power3.out"
     });
 
-    document.getElementById("tab-"+tab).classList.add("tab-active");
-    document.getElementById("content-"+tab).classList.remove("hidden");
-  });
-});
-let selectedUpi = null;
+    // Live Virtual Card Preview Formatting
+    const cardNumInput = document.getElementById("cardNumberInput");
+    const cardExpInput = document.getElementById("cardExpiryInput");
+    const previewNum = document.getElementById("previewCardNum");
+    const previewExp = document.getElementById("previewCardExp");
 
-function selectUpi(app) {
+    if (cardNumInput && previewNum) {
+      cardNumInput.addEventListener("input", (e) => {
+        const digits = e.target.value.replace(/\D/g, "").slice(0, 16);
+        const formatted = digits.replace(/(.{4})/g, "$1 ").trim();
+        e.target.value = formatted;
+        previewNum.textContent = formatted || "•••• •••• •••• ••••";
+      });
+    }
 
-  selectedUpi = app;
+    if (cardExpInput && previewExp) {
+      cardExpInput.addEventListener("input", (e) => {
+        let val = e.target.value.replace(/\D/g, "").slice(0, 4);
+        if (val.length >= 3) val = val.slice(0, 2) + "/" + val.slice(2);
+        e.target.value = val;
+        previewExp.textContent = val || "MM/YY";
+      });
+    }
 
-  document.getElementById("upi-phonepe").classList.remove("border-black","ring-2");
-  document.getElementById("upi-gpay").classList.remove("border-black","ring-2");
+    // Supabase Client & Payment Logic (Preserved)
+    const { createClient } = supabase;
 
-  const selected = document.getElementById("upi-" + app);
-  selected.classList.add("border-black","ring-2");
-}
+    const supabaseClient = createClient(
+      "https://ecuvhnvpajodymdibuwt.supabase.co",
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjdXZobnZwYWpvZHltZGlidXd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk5MjA0ODcsImV4cCI6MjA4NTQ5NjQ4N30.qJclkXxnYjPu7vSZD4MGyJch6n4pCjcd9HiD8hdM31g"
+    );
 
-/* LOAD AMOUNT */
-async function loadBookingAmount() {
+    const bookingId = localStorage.getItem("bookingId");
 
-  if (!bookingId) {
-    console.log("No bookingId found");
-    return;
-  }
+    /* TAB SWITCH */
+    ["card", "upi", "net"].forEach(tab => {
+      document.getElementById("tab-" + tab).addEventListener("click", () => {
+        ["card", "upi", "net"].forEach(t => {
+          document.getElementById("tab-" + t).classList.remove("tab-active");
+          document.getElementById("content-" + t).classList.add("hidden");
+        });
 
-  const { data, error } = await supabaseClient
-    .from("booking")
-    .select("total_amount")
-    .eq("id", Number(bookingId));
+        document.getElementById("tab-" + tab).classList.add("tab-active");
+        const activeContent = document.getElementById("content-" + tab);
+        activeContent.classList.remove("hidden");
+        gsap.fromTo(activeContent, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.35 });
+      });
+    });
 
-  console.log("Booking data:", data);
-  console.log("Error:", error);
+    let selectedUpi = null;
 
-  if (error || !data || data.length === 0) return;
+    function selectUpi(app) {
+      selectedUpi = app;
 
-  const amount = data[0].total_amount;
+      document.getElementById("upi-phonepe").classList.remove("upi-selected");
+      document.getElementById("upi-gpay").classList.remove("upi-selected");
 
-  document.getElementById("amount").textContent = amount;
-  document.getElementById("payBtn").textContent = "Pay ₹" + amount;
-}
+      const selected = document.getElementById("upi-" + app);
+      if (selected) selected.classList.add("upi-selected");
+    }
 
-loadBookingAmount();
+    /* LOAD AMOUNT & VEHICLE SUMMARY */
+    async function loadBookingAmount() {
+      if (!bookingId) {
+        console.log("No bookingId found");
+        return;
+      }
 
-/* PAYMENT PROCESS */
-document.getElementById("payBtn").addEventListener("click", async () => {
+      const { data, error } = await supabaseClient
+        .from("booking")
+        .select("total_amount, car_name, full_name")
+        .eq("id", Number(bookingId));
 
-  if (!bookingId) return;
+      if (error || !data || data.length === 0) return;
 
-  document.getElementById("processingModal").classList.remove("hidden");
+      const amount = data[0].total_amount;
+      document.getElementById("amount").textContent = amount;
+      document.getElementById("payBtn").innerHTML = `<i class="fa-solid fa-shield-halved text-xs"></i> <span>Pay ₹${amount}</span>`;
 
-  setTimeout(async () => {
+      if (data[0].car_name) {
+        document.getElementById("summaryCarName").textContent = data[0].car_name;
+      }
+      if (data[0].full_name) {
+        const holderEl = document.getElementById("previewCardHolder");
+        if (holderEl) holderEl.textContent = data[0].full_name.toUpperCase();
+      }
+    }
 
-    await supabaseClient
-      .from("booking")
-      .update({ status: "paid" })
-      .eq("id", Number(bookingId));
+    loadBookingAmount();
 
-    document.getElementById("loaderSection").classList.add("hidden");
-    document.getElementById("successSection").classList.remove("hidden");
+    /* PAYMENT PROCESS */
+    document.getElementById("payBtn").addEventListener("click", async () => {
+      if (!bookingId) return;
 
-    setTimeout(() => {
-      window.location.href = "confirmation.html";
-    }, 1500);
+      document.getElementById("processingModal").classList.remove("hidden");
 
-  }, 2000);
-});
-</script>
+      setTimeout(async () => {
+        await supabaseClient
+          .from("booking")
+          .update({ status: "paid" })
+          .eq("id", Number(bookingId));
+
+        document.getElementById("loaderSection").classList.add("hidden");
+        document.getElementById("successSection").classList.remove("hidden");
+
+        setTimeout(() => {
+          window.location.href = "confirmation.html";
+        }, 1500);
+      }, 2000);
+    });
+  </script>
 
 </body>
+
 </html>

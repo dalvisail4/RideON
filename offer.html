@@ -1,207 +1,721 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Manage Offers | RideON Admin</title>
+  <title>RideON — Promotional Privileges &amp; Offer Studio</title>
 
+  <!-- Tailwind + Fonts + FA -->
   <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Syne:wght@600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <!-- GSAP + Lenis + Supabase -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <style>
-    body { font-family:'Lato',sans-serif; background:#f7f8e8; margin:0; }
-    h1,h2,h3 { font-family:'Cinzel',serif; }
+    :root {
+      --bg-void: #05070b;
+      --bg-surface: #0b0f17;
+      --bg-card: #101622;
+      --gold: #e2be53;
+      --gold-soft: #f7e6ad;
+      --gold-deep: #9c7a1c;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(circle at 18% 15%, rgba(226, 190, 83, 0.1) 0%, transparent 45%),
+        radial-gradient(circle at 82% 85%, rgba(59, 130, 246, 0.07) 0%, transparent 45%);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-syne {
+      font-family: 'Syne', sans-serif;
+    }
+
+    .font-serif-lux {
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    /* ================= FILM GRAIN & SCROLL LINE ================= */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    #scrollProgress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold-deep), var(--gold), #fff5d6);
+      z-index: 110;
+    }
+
+    /* ================= FLOATING PILL NAVBAR ================= */
+    .nav-shell {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 1360px;
+      z-index: 60;
+      background: rgba(11, 15, 23, 0.82);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 9999px;
+      padding: 12px 26px;
+    }
+
+    .nav-item {
+      color: rgba(248, 250, 252, 0.72);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      transition: color 0.3s ease;
+    }
+
+    .nav-item:hover,
+    .nav-item.active {
+      color: var(--gold);
+    }
+
+    /* ================= PANELS & FORM CONTROLS ================= */
+    .cinema-panel {
+      background: linear-gradient(180deg, #131b2b 0%, #0b0f17 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 28px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.72);
+    }
+
+    .cinema-field {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 500;
+      transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .cinema-field::placeholder {
+      color: #64748b;
+    }
+
+    .cinema-field:focus {
+      outline: none;
+      border-color: var(--gold);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 0 0 3px rgba(226, 190, 83, 0.16);
+    }
+
+    .cinema-field option {
+      background-color: #0e1522;
+      color: #f8fafc;
+    }
+
+    /* Offer Cards */
+    .offer-admin-card {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, #131b2b 0%, #0b0f17 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 26px;
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.4s ease;
+    }
+
+    .offer-admin-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(226, 190, 83, 0.48);
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.75);
+    }
+
+    .filter-pill {
+      padding: 8px 16px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #94a3b8;
+      background: rgba(255, 255, 255, 0.03);
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+
+    .filter-pill:hover {
+      color: #ffffff;
+      border-color: rgba(226, 190, 83, 0.4);
+    }
+
+    .filter-pill.active {
+      background: linear-gradient(135deg, #f3d77c 0%, #d4af37 100%);
+      color: #05070b;
+      border-color: transparent;
+      box-shadow: 0 6px 18px rgba(226, 190, 83, 0.35);
+    }
+
+    /* Gold Cinema Button */
+    .btn-gold-cinema {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #f3d77c 0%, #d4af37 55%, #a17e1b 100%);
+      color: #05070b;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+    }
+
+    .btn-gold-cinema::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+      transform: skewX(-22deg);
+      transition: left 0.75s ease;
+    }
+
+    .btn-gold-cinema:hover::after {
+      left: 150%;
+    }
+
+    .btn-gold-cinema:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 36px rgba(226, 190, 83, 0.45);
+    }
+
+    /* Toast */
+    #adminToast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      padding: 14px 22px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 13px;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 9999;
+      pointer-events: none;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #05070b;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #232d42;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--gold);
+    }
   </style>
 </head>
-<body class="min-h-screen">
-  
- <nav class="fixed top-0 left-0 w-full z-50 bg-white shadow-md border-b">
-  <div class="w-full grid grid-cols-3 items-center px-4 py-4">
-    <div class="flex justify-start items-center">
-      <div class="text-2xl font-bold" style="font-family:'Cinzel'">
-        Ride<span class="text-gray-600">ON</span> <span class="text-xs text-red-600 ml-2 font-sans tracking-widest px-2 py-1 bg-red-100 rounded-md">ADMIN PANEL</span>
+
+<body>
+  <div class="film-grain"></div>
+  <div id="scrollProgress"></div>
+
+  <!-- ================= FLOATING PILL NAVBAR ================= -->
+  <nav class="nav-shell flex items-center justify-between">
+    <a href="admin-home.html" class="flex items-center gap-3 group">
+      <div class="w-9 h-9 rounded-full flex items-center justify-center border border-yellow-500 border-opacity-40 bg-yellow-500 bg-opacity-10">
+        <i class="fa-solid fa-shield-halved text-sm" style="color: var(--gold);"></i>
       </div>
-    </div>
-    <div class="flex justify-center">
-      <ul class="hidden md:flex items-center space-x-8 text-lg font-bold">
-        <li><a href="offer.html" class="text-[#114b72] border-b-2 border-[#114b72] pb-1">Offers</a></li>
-        <li><a href="admin-dashboard.html" class="hover:text-[#114b72] transition">Dashboard</a></li>
-        <li><a href="addcar.html" class="hover:text-[#114b72] transition">Add Cars</a></li>
-        <li><a href="admin-users.html" class="hover:text-[#114b72] transition">Users</a></li>
-      </ul>
-    </div>
-    <div class="flex justify-end items-center gap-4">
-      <button onclick="adminLogout()" class="text-red-600 font-bold hover:underline bg-red-50 px-4 py-2 rounded-lg">
-        Logout <i class="fas fa-sign-out-alt ml-1"></i>
-      </button>
-    </div>
-  </div>
- </nav>
+      <div class="flex items-center gap-2.5">
+        <span class="text-xl font-extrabold tracking-[0.14em] text-white font-syne">
+          RIDE<span style="color: var(--gold);">ON</span>
+        </span>
+        <span class="hidden sm:inline-block text-[10px] font-extrabold uppercase tracking-[0.2em] px-2.5 py-0.5 rounded-full border border-yellow-500 border-opacity-35"
+          style="background: rgba(226,190,83,0.12); color: var(--gold-soft);">
+          Command
+        </span>
+      </div>
+    </a>
 
- <main class="pt-28 max-w-6xl mx-auto px-4" id="adminContent" style="display:none;">
-    <div class="flex justify-between items-center mb-8">
-        <h1 class="text-4xl font-bold">Manage Special Offers</h1>
+    <ul class="hidden md:flex items-center space-x-8">
+      <li><a href="admin-home.html" class="nav-item">Control Center</a></li>
+      <li><a href="admin-dashboard.html" class="nav-item">Dashboard</a></li>
+      <li><a href="addcar.html" class="nav-item">Add Cars</a></li>
+      <li><a href="offer.html" class="nav-item active">Offers</a></li>
+      <li><a href="admin-users.html" class="nav-item">Users</a></li>
+    </ul>
+
+    <button onclick="adminLogout()"
+      class="px-4 py-2 rounded-full border border-red-500 border-opacity-35 bg-red-500 bg-opacity-10 hover:bg-red-500 hover:text-white text-red-400 text-xs font-bold uppercase tracking-wider transition flex items-center gap-2 cursor-pointer">
+      <span>Logout</span>
+      <i class="fas fa-sign-out-alt text-[11px]"></i>
+    </button>
+  </nav>
+
+  <!-- ================= MAIN CONTENT ================= -->
+  <main class="pt-32 pb-20 max-w-7xl mx-auto px-6 md:px-10" id="adminContent" style="display:none;">
+
+    <!-- PAGE HEADER -->
+    <div class="studio-reveal mb-10">
+      <span class="text-[10px] font-bold uppercase tracking-[0.28em]" style="color: var(--gold);">
+        Promotional Campaign Studio
+      </span>
+      <h1 class="font-syne text-4xl sm:text-5xl font-extrabold text-white mt-1.5">
+        Manage <span class="italic font-serif-lux font-normal text-5xl sm:text-6xl" style="color: var(--gold);">Special Offers</span>
+      </h1>
     </div>
 
-    <!-- ADD OFFER FORM -->
-    <div class="bg-white p-6 rounded-xl shadow border mb-10">
-        <h2 class="text-2xl font-bold mb-4">Create New Offer</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <input id="newTitle" type="text" placeholder="Offer Title (e.g. Economy Cars)" class="border p-3 rounded w-full">
-            <input id="newDiscount" type="number" placeholder="Discount % (e.g. 5)" class="border p-3 rounded w-full">
-            <select id="newCategory" class="border p-3 rounded w-full bg-white text-gray-700">
-                <option value="" disabled selected>Select Category</option>
-                <option value="economy">Economy</option>
-                <option value="luxury">Luxury</option>
-                <option value="electric">Electric</option>
-            </select>
-            <input id="newImageFile" type="file" accept="image/*" class="border p-2 rounded w-full bg-white text-gray-600">
+    <!-- CREATE OFFER STUDIO + LIVE CARD PREVIEW -->
+    <div class="studio-reveal grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-16">
+
+      <!-- LEFT: OFFER FORM (8 COLS) -->
+      <div class="lg:col-span-8 cinema-panel p-7 sm:p-10">
+        <div class="flex items-center gap-3 pb-6 mb-8 border-b border-white border-opacity-10">
+          <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-black font-syne"
+            style="background: var(--gold);">
+            <i class="fa-solid fa-tags"></i>
+          </span>
+          <div>
+            <h2 class="font-syne text-xl font-bold text-white">Create New Promotional Offer</h2>
+            <p class="text-xs text-gray-400 mt-0.5">Publish seasonal discounts directly to the member showroom.</p>
+          </div>
         </div>
-        <textarea id="newDesc" placeholder="Description" class="border p-3 rounded w-full mt-4" rows="2"></textarea>
-        <button onclick="addOffer()" class="mt-4 text-white px-6 py-3 rounded-lg font-bold transition w-full md:w-auto" style="background-color: #114b72;">
-            Submit
-        </button>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-[0.18em] text-gray-300 mb-2">
+              Campaign Title <span class="text-red-400">*</span>
+            </label>
+            <input id="newTitle" type="text" placeholder="e.g. Weekend Luxury Privilege" class="cinema-field p-3.5">
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-[0.18em] text-gray-300 mb-2">
+              Discount Percentage (%)
+            </label>
+            <input id="newDiscount" type="number" min="0" max="100" placeholder="e.g. 15" class="cinema-field p-3.5">
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-[0.18em] text-gray-300 mb-2">
+              Target Fleet Category <span class="text-red-400">*</span>
+            </label>
+            <select id="newCategory" class="cinema-field p-3.5">
+              <option value="" disabled selected>Select Category</option>
+              <option value="economy">Economy</option>
+              <option value="luxury">Luxury</option>
+              <option value="electric">Electric</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-[0.18em] text-gray-300 mb-2">
+              Campaign Banner Image <span class="text-red-400">*</span>
+            </label>
+            <input id="newImageFile" type="file" accept="image/*" class="cinema-field p-2.5 text-xs text-gray-300">
+          </div>
+        </div>
+
+        <div class="mt-5">
+          <label class="block text-[11px] font-bold uppercase tracking-[0.18em] text-gray-300 mb-2">
+            Campaign Description
+          </label>
+          <textarea id="newDesc" placeholder="Describe the privilege terms or eligible vehicles..."
+            class="cinema-field p-3.5" rows="3"></textarea>
+        </div>
+
+        <div class="mt-8 pt-6 border-t border-white border-opacity-10 flex justify-end">
+          <button id="submitOfferBtn" onclick="addOffer()"
+            class="btn-gold-cinema px-8 py-4 rounded-2xl text-xs w-full sm:w-auto inline-flex items-center justify-center gap-3 cursor-pointer">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span>Publish Offer Live</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- RIGHT: LIVE SHOWROOM CARD PREVIEW (4 COLS) -->
+      <div class="lg:col-span-4">
+        <p class="text-[10px] font-bold uppercase tracking-[0.24em] text-gray-400 mb-3">
+          <i class="fa-solid fa-eye mr-1.5" style="color: var(--gold);"></i> Live Homepage Card Preview
+        </p>
+
+        <div class="offer-admin-card flex flex-col">
+          <div class="relative w-full h-52 overflow-hidden bg-gray-900">
+            <img id="previewOfferImg" src="offer/MER.jpg" alt="Offer Preview"
+              class="w-full h-full object-cover opacity-85">
+            <div class="absolute inset-0"
+              style="background: linear-gradient(180deg, transparent 25%, rgba(11,15,23,0.96) 100%);"></div>
+            <div class="absolute top-4 left-4 px-3.5 py-1.5 rounded-xl text-black font-extrabold flex items-center gap-1 shadow-lg"
+              style="background: var(--gold);">
+              <span id="previewOfferDisc" class="text-lg">15%</span>
+              <span class="text-[10px] uppercase tracking-widest">Off</span>
+            </div>
+          </div>
+
+          <div class="p-6 flex flex-col flex-grow">
+            <p id="previewOfferCat" class="text-[10px] font-bold uppercase tracking-[0.24em] mb-1.5"
+              style="color: var(--gold);">
+              Luxury
+            </p>
+            <h3 id="previewOfferTitle" class="font-syne text-xl font-bold text-white mb-2">
+              Weekend Luxury Privilege
+            </h3>
+            <p id="previewOfferDesc" class="text-xs text-gray-400 leading-relaxed mb-5">
+              Limited-time member rate for your upcoming journey.
+            </p>
+            <div class="pt-3 border-t border-white border-opacity-10 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-gray-300">
+              <span>Claim Offer</span>
+              <i class="fa-solid fa-arrow-right" style="color: var(--gold);"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ACTIVE OFFERS HEADER & FILTERS -->
+    <div class="studio-reveal flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <div>
+        <span class="text-[10px] font-bold uppercase tracking-[0.28em]" style="color: var(--gold);">
+          Live on Showroom
+        </span>
+        <h2 class="font-syne text-3xl font-extrabold text-white mt-1">
+          Active Offers (<span id="offerCountLabel">0</span>)
+        </h2>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="filterOffersList('all', this)" class="filter-pill active">All</button>
+        <button type="button" onclick="filterOffersList('economy', this)" class="filter-pill">Economy</button>
+        <button type="button" onclick="filterOffersList('luxury', this)" class="filter-pill">Luxury</button>
+        <button type="button" onclick="filterOffersList('electric', this)" class="filter-pill">Electric</button>
+      </div>
     </div>
 
     <!-- OFFERS GRID -->
-    <h2 class="text-2xl font-bold mb-4">Active Offers Live on Site</h2>
-    <div id="offersGrid" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-20">
-        <div class="col-span-3 text-center text-gray-500 py-10">Loading offers...</div>
+    <div id="offersGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 mb-12">
+      <div class="col-span-full text-center text-gray-400 py-12">
+        <i class="fa-solid fa-circle-notch fa-spin text-2xl mb-3" style="color: var(--gold);"></i>
+        <p class="text-xs uppercase tracking-[0.24em]">Loading offers...</p>
+      </div>
     </div>
- </main>
+  </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-const supabaseClient = supabase.createClient("https://ecuvhnvpajodymdibuwt.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjdXZobnZwYWpvZHltZGlidXd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk5MjA0ODcsImV4cCI6MjA4NTQ5NjQ4N30.qJclkXxnYjPu7vSZD4MGyJch6n4pCjcd9HiD8hdM31g");
+  <!-- Toast -->
+  <div id="adminToast"></div>
 
-async function checkAdmin() {
-  const { data: { user } } = await supabaseClient.auth.getUser();
-  if (!user) { window.location.replace("log.html"); return; }
-  const role = user.user_metadata?.role || "user";
-  if (role !== "admin") {
-    alert("Unauthorized access. Admin only.");
-    window.location.replace("home.html");
-    return;
-  }
-  document.getElementById("adminContent").style.display = "block";
-  loadOffers();
-}
-
-async function adminLogout() {
-  await supabaseClient.auth.signOut();
-localStorage.removeItem('userRole');
-  window.location.replace("log.html");
-}
-
-async function loadOffers() {
-    const grid = document.getElementById("offersGrid");
-    const { data, error } = await supabaseClient.from("offers").select("*").order("created_at", { ascending: false });
-    
-    if (error) {
-        console.error(error);
-        grid.innerHTML = `<div class="col-span-3 text-red-500">Failed to load offers. Did you turn off RLS or add the policies?</div>`;
-        return;
-    }
-
-    if (!data || data.length === 0) {
-        grid.innerHTML = `<div class="col-span-3 text-gray-500">No active offers. Create one above!</div>`;
-        return;
-    }
-
-    grid.innerHTML = "";
-    data.forEach(offer => {
-        grid.innerHTML += `
-        <div class="bg-white rounded-xl overflow-hidden shadow-lg border flex flex-col">
-            <div class="relative h-48">
-                <img src="${offer.image_url}" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/400x200?text=No+Image'">
-                <div class="absolute inset-0 bg-black bg-opacity-40"></div>
-                <div class="absolute top-4 left-4 border-2 border-white px-3 py-1 text-white rounded">
-                    <p class="text-xs">UP TO</p>
-                    <p class="text-xl font-bold">${offer.discount || 0}%</p>
-                </div>
-            </div>
-            <div class="p-5 flex-grow">
-                <h3 class="text-xl font-bold mb-2">${offer.title}</h3>
-                <span class="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded inline-block mb-2">Cat: ${offer.category || 'N/A'}</span>
-                <p class="text-gray-600 text-sm">${offer.description || ''}</p>
-            </div>
-            <div class="p-4 bg-gray-50 border-t">
-                <button onclick="deleteOffer('${offer.id}')" class="text-red-600 font-bold hover:underline w-full text-center">Delete Offer</button>
-            </div>
-        </div>
-        `;
+  <script>
+    // Lenis Smooth Scroll & Progress Bar
+    const lenis = new Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true
     });
-}
+    function raf(time) {
+      lenis.raf(time);
+      requestAnimationFrame(raf);
+    }
+    requestAnimationFrame(raf);
 
-async function addOffer() {
-    const title = document.getElementById("newTitle").value.trim();
-    const discount = document.getElementById("newDiscount").value;
-    const category = document.getElementById("newCategory").value;
-    const desc = document.getElementById("newDesc").value.trim();
-    
-    const fileInput = document.getElementById("newImageFile");
-    const file = fileInput.files[0];
+    const scrollProgress = document.getElementById("scrollProgress");
+    window.addEventListener("scroll", () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (scrollProgress) {
+        scrollProgress.style.width = (docHeight > 0 ? (scrollTop / docHeight) * 100 : 0) + "%";
+      }
+    });
 
-    if (!title || !category || !file) {
-        alert("Title, Category, and an Image file are completely required.");
-        return;
+    function showToast(message, isError = false) {
+      const toast = document.getElementById("adminToast");
+      if (!toast) return;
+      toast.textContent = message;
+      toast.style.backgroundColor = isError ? "#dc2626" : "#e2be53";
+      toast.style.color = isError ? "#ffffff" : "#05070b";
+      toast.style.opacity = "1";
+      toast.style.transform = "translateY(0)";
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(20px)";
+      }, 3400);
     }
 
-    // 1. Upload Image to Supabase Storage
-    const fileExt = file.name.split('.').pop();
-    const fileName = Math.random().toString(36).substring(2) + Date.now() + "." + fileExt;
+    // Live Card Preview Synchronization
+    const titleInp = document.getElementById("newTitle");
+    const discInp = document.getElementById("newDiscount");
+    const catInp = document.getElementById("newCategory");
+    const descInp = document.getElementById("newDesc");
+    const imgInp = document.getElementById("newImageFile");
 
-    const { data: uploadData, error: uploadError } = await supabaseClient.storage
-        .from("offer-images")
-        .upload(fileName, file);
-
-    if (uploadError) {
-        alert("Error uploading image: " + uploadError.message);
-        console.error(uploadError);
-        return;
+    if (titleInp) {
+      titleInp.addEventListener("input", () => {
+        document.getElementById("previewOfferTitle").textContent =
+          titleInp.value.trim() || "Weekend Luxury Privilege";
+      });
+    }
+    if (discInp) {
+      discInp.addEventListener("input", () => {
+        document.getElementById("previewOfferDisc").textContent =
+          (discInp.value || "0") + "%";
+      });
+    }
+    if (catInp) {
+      catInp.addEventListener("change", () => {
+        document.getElementById("previewOfferCat").textContent =
+          catInp.value || "Luxury";
+      });
+    }
+    if (descInp) {
+      descInp.addEventListener("input", () => {
+        document.getElementById("previewOfferDesc").textContent =
+          descInp.value.trim() || "Limited-time member rate for your upcoming journey.";
+      });
+    }
+    if (imgInp) {
+      imgInp.addEventListener("change", () => {
+        const file = imgInp.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            document.getElementById("previewOfferImg").src = e.target.result;
+          };
+          reader.readAsDataURL(file);
+        }
+      });
     }
 
-    // 2. Get Public URL
-    const { data: publicUrlData } = supabaseClient.storage
-        .from("offer-images")
-        .getPublicUrl(fileName);
-        
-    const imageUrl = publicUrlData.publicUrl;
+    // Supabase Client
+    const supabaseClient = supabase.createClient(
+      "https://ecuvhnvpajodymdibuwt.supabase.co",
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjdXZobnZwYWpvZHltZGlidXd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk5MjA0ODcsImV4cCI6MjA4NTQ5NjQ4N30.qJclkXxnYjPu7vSZD4MGyJch6n4pCjcd9HiD8hdM31g"
+    );
 
-    // 3. Insert into Database
-    const { error } = await supabaseClient.from("offers").insert([{
-        title: title,
-        discount: discount ? parseInt(discount) : 0,
-        category: category,
-        image_url: imageUrl,
-        description: desc || null
-    }]);
+    let cachedOffers = [];
+    let currentOfferFilter = "all";
 
-    if (error) {
-        alert("Error saving offer to database: " + error.message);
+    async function checkAdmin() {
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      if (!user) {
+        window.location.replace("log.html");
+        return;
+      }
+      const role = user.user_metadata?.role || localStorage.getItem("userRole") || "user";
+      if (role !== "admin") {
+        alert("Unauthorized access. Admin only.");
+        window.location.replace("home.html");
+        return;
+      }
+      document.getElementById("adminContent").style.display = "block";
+      gsap.from(".studio-reveal", {
+        y: 26,
+        opacity: 0,
+        duration: 0.85,
+        stagger: 0.12,
+        ease: "power3.out"
+      });
+      loadOffers();
+    }
+
+    async function adminLogout() {
+      await supabaseClient.auth.signOut();
+      localStorage.removeItem("userRole");
+      sessionStorage.clear();
+      window.location.replace("log.html");
+    }
+
+    async function loadOffers() {
+      const grid = document.getElementById("offersGrid");
+      const { data, error } = await supabaseClient
+        .from("offers")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
         console.error(error);
-    } else {
-        document.getElementById("newTitle").value = '';
-        document.getElementById("newDiscount").value = '';
-        document.getElementById("newCategory").value = '';
-        document.getElementById("newImageFile").value = '';
-        document.getElementById("newDesc").value = '';
-        loadOffers();
-    }
-}
+        grid.innerHTML = `<div class="col-span-full text-red-400 text-center py-8">Failed to load offers. Check RLS policies.</div>`;
+        return;
+      }
 
-async function deleteOffer(id) {
-    if (!confirm("Are you sure you want to delete this offer from the live site?")) return;
-    
-    const { error } = await supabaseClient.from("offers").delete().eq("id", id);
-    if (error) {
-        alert("Error deleting offer: " + error.message);
-    } else {
-        loadOffers();
+      cachedOffers = data || [];
+      renderOffersGrid();
     }
-}
 
-checkAdmin();
-</script>
+    function filterOffersList(cat, btn) {
+      currentOfferFilter = cat;
+      document.querySelectorAll(".filter-pill").forEach(p => p.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderOffersGrid();
+    }
+
+    function renderOffersGrid() {
+      const grid = document.getElementById("offersGrid");
+      const filtered = cachedOffers.filter(offer => {
+        if (currentOfferFilter === "all") return true;
+        return (offer.category || "").toLowerCase() === currentOfferFilter;
+      });
+
+      const countEl = document.getElementById("offerCountLabel");
+      if (countEl) countEl.textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-gray-400 text-center py-12">No active offers in this category yet.</div>`;
+        return;
+      }
+
+      grid.innerHTML = "";
+      filtered.forEach(offer => {
+        grid.innerHTML += `
+          <div class="offer-admin-card flex flex-col group">
+            <div class="relative h-52 overflow-hidden">
+              <img src="${offer.image_url}" alt="${offer.title}"
+                class="w-full h-full object-cover transform group-hover:scale-105 transition duration-700"
+                onerror="this.src='offer/MER.jpg'">
+              <div class="absolute inset-0"
+                style="background: linear-gradient(180deg, transparent 25%, rgba(11,15,23,0.96) 100%);"></div>
+              <div class="absolute top-4 left-4 px-3.5 py-1.5 rounded-xl text-black font-extrabold flex items-center gap-1 shadow-lg"
+                style="background: var(--gold);">
+                <span class="text-lg">${offer.discount || 0}%</span>
+                <span class="text-[10px] uppercase tracking-widest">Off</span>
+              </div>
+            </div>
+
+            <div class="p-6 flex-grow flex flex-col">
+              <span class="text-[10px] font-bold uppercase tracking-[0.24em] mb-1.5" style="color: var(--gold);">
+                ${offer.category || "All Categories"}
+              </span>
+              <h3 class="font-syne text-xl font-bold text-white mb-2">${offer.title}</h3>
+              <p class="text-gray-400 text-xs leading-relaxed mb-6 flex-grow">${offer.description || "Seasonal member privilege."}</p>
+
+              <div class="mt-auto pt-4 border-t border-white border-opacity-10">
+                <button onclick="deleteOffer('${offer.id}')"
+                  class="w-full py-2.5 rounded-xl border border-red-500 border-opacity-30 bg-red-500 bg-opacity-10 hover:bg-red-500 hover:text-white text-red-400 text-xs font-bold uppercase tracking-wider transition flex items-center justify-center gap-2 cursor-pointer">
+                  <i class="fa-solid fa-trash text-[11px]"></i> Delete Offer
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    async function addOffer() {
+      const title = document.getElementById("newTitle").value.trim();
+      const discount = document.getElementById("newDiscount").value;
+      const category = document.getElementById("newCategory").value;
+      const desc = document.getElementById("newDesc").value.trim();
+
+      const fileInput = document.getElementById("newImageFile");
+      const file = fileInput.files[0];
+
+      if (!title || !category || !file) {
+        showToast("Title, Category, and an Image file are required.", true);
+        return;
+      }
+
+      const btn = document.getElementById("submitOfferBtn");
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> <span>Publishing Offer...</span>`;
+
+      try {
+        const fileExt = file.name.split(".").pop();
+        const fileName = Math.random().toString(36).substring(2) + Date.now() + "." + fileExt;
+
+        const { error: uploadError } = await supabaseClient.storage
+          .from("offer-images")
+          .upload(fileName, file);
+
+        if (uploadError) {
+          throw new Error("Error uploading image: " + uploadError.message);
+        }
+
+        const { data: publicUrlData } = supabaseClient.storage
+          .from("offer-images")
+          .getPublicUrl(fileName);
+
+        const imageUrl = publicUrlData.publicUrl;
+
+        const { error } = await supabaseClient.from("offers").insert([{
+          title: title,
+          discount: discount ? parseInt(discount) : 0,
+          category: category,
+          image_url: imageUrl,
+          description: desc || null
+        }]);
+
+        if (error) {
+          throw new Error("Error saving offer: " + error.message);
+        }
+
+        showToast("Promotional offer published live!");
+
+        document.getElementById("newTitle").value = "";
+        document.getElementById("newDiscount").value = "";
+        document.getElementById("newCategory").value = "";
+        document.getElementById("newImageFile").value = "";
+        document.getElementById("newDesc").value = "";
+        loadOffers();
+      } catch (err) {
+        console.error(err);
+        showToast(err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+    }
+
+    async function deleteOffer(id) {
+      if (!confirm("Are you sure you want to delete this offer from the live site?")) return;
+
+      const { error } = await supabaseClient.from("offers").delete().eq("id", id);
+      if (error) {
+        showToast("Error deleting offer: " + error.message, true);
+      } else {
+        showToast("Offer removed from live site.");
+        loadOffers();
+      }
+    }
+
+    checkAdmin();
+  </script>
 </body>
+
 </html>

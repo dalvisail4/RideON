@@ -1,104 +1,382 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<title>Booking Confirmed | RideON</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RideON — Reservation Dossier &amp; Confirmation</title>
+
+  <!-- Tailwind + Fonts + FA -->
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Syne:wght@600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <!-- GSAP -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+  <style>
+    :root {
+      --bg-void: #05070b;
+      --bg-surface: #0b0f17;
+      --bg-card: #101622;
+      --gold: #e2be53;
+      --gold-soft: #f7e6ad;
+      --gold-deep: #9c7a1c;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(circle at 50% 15%, rgba(226, 190, 83, 0.14) 0%, transparent 48%),
+        radial-gradient(circle at 80% 85%, rgba(16, 185, 129, 0.08) 0%, transparent 45%);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-syne {
+      font-family: 'Syne', sans-serif;
+    }
+
+    .font-serif-lux {
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    /* ================= FILM GRAIN ================= */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* ================= FLOATING PILL NAVBAR ================= */
+    .nav-shell {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 1320px;
+      z-index: 60;
+      background: rgba(11, 15, 23, 0.8);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 9999px;
+      padding: 12px 26px;
+    }
+
+    /* ================= VIP BOARDING PASS DOSSIER ================= */
+    .pass-card {
+      position: relative;
+      background: linear-gradient(180deg, #131b2b 0%, #0b0f17 100%);
+      border: 1px solid rgba(226, 190, 83, 0.28);
+      border-radius: 30px;
+      box-shadow: 0 35px 90px rgba(0, 0, 0, 0.8);
+      overflow: hidden;
+    }
+
+    /* Animated Pulse Ring on Check Icon */
+    @keyframes haloPulse {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.35); opacity: 0; }
+      100% { transform: scale(1.35); opacity: 0; }
+    }
+
+    .pulse-halo {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 2px solid var(--gold);
+      animation: haloPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    /* Ticket Perforation Divider */
+    .ticket-divider {
+      position: relative;
+      border-top: 1.5px dashed rgba(255, 255, 255, 0.14);
+      margin: 26px 0;
+    }
+
+    .ticket-divider::before,
+    .ticket-divider::after {
+      content: '';
+      position: absolute;
+      top: -13px;
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px;
+      background-color: var(--bg-void);
+      border: 1px solid rgba(226, 190, 83, 0.22);
+    }
+
+    .ticket-divider::before {
+      left: -42px;
+    }
+
+    .ticket-divider::after {
+      right: -42px;
+    }
+
+    /* Gold Cinema Button */
+    .btn-gold-cinema {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #f3d77c 0%, #d4af37 55%, #a17e1b 100%);
+      color: #05070b;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+    }
+
+    .btn-gold-cinema::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+      transform: skewX(-22deg);
+      transition: left 0.75s ease;
+    }
+
+    .btn-gold-cinema:hover::after {
+      left: 150%;
+    }
+
+    .btn-gold-cinema:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 40px rgba(226, 190, 83, 0.45);
+    }
+  </style>
 </head>
 
-<body class="bg-[#F7F7E8] min-h-screen flex items-center justify-center">
-   <!-- NAV -->
- <nav class="fixed top-0 left-0 w-full z-50 bg-white shadow-md border-b">
-  <div class="w-full grid grid-cols-3 items-center px-4 py-4">
-  <!-- LEFT: LOGO -->
-  <div class="flex justify-start">
-    <a href="javascript:void(0)" onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'" onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'" onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'"><div class="text-2xl font-bold" style="font-family:'Cinzel'">
-      Ride<span class="text-gray-600">ON</span>
-    </div></a>
-  </div>
-  </div>
+<body class="flex flex-col items-center justify-center px-5 pt-28 pb-16">
+  <div class="film-grain"></div>
+
+  <!-- ================= FLOATING PILL NAVBAR ================= -->
+  <nav class="nav-shell flex items-center justify-between">
+    <a href="javascript:void(0)"
+      onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'"
+      class="flex items-center gap-3 group">
+      <div class="w-9 h-9 rounded-full flex items-center justify-center border border-yellow-500 border-opacity-40 bg-yellow-500 bg-opacity-10">
+        <i class="fa-solid fa-car-side text-sm" style="color: var(--gold);"></i>
+      </div>
+      <span class="text-xl font-extrabold tracking-[0.14em] text-white font-syne">
+        RIDE<span style="color: var(--gold);">ON</span>
+      </span>
+    </a>
+
+    <!-- Progress Breadcrumb -->
+    <div class="hidden md:flex items-center gap-4 text-[11px] uppercase tracking-[0.2em]">
+      <span class="text-gray-500">01. Select Vehicle</span>
+      <i class="fa-solid fa-chevron-right text-[9px] text-gray-600"></i>
+      <span class="text-gray-400">02. Concierge Checkout</span>
+      <i class="fa-solid fa-chevron-right text-[9px] text-gray-600"></i>
+      <span class="font-bold" style="color: var(--gold);">03. Confirmation</span>
+    </div>
+
+    <a href="home.html"
+      class="px-4 py-2 rounded-full border border-white border-opacity-15 hover:border-yellow-400 text-xs font-semibold uppercase tracking-wider text-gray-200 hover:text-yellow-300 transition flex items-center gap-2">
+      <i class="fa-solid fa-house text-[10px]"></i> Home
+    </a>
   </nav>
 
-<div class="bg-white p-10 rounded-2xl shadow-xl max-w-xl w-full text-center">
+  <!-- ================= VIP RESERVATION BOARDING PASS ================= -->
+  <main class="w-full max-w-2xl mx-auto">
+    <div class="pass-card p-7 sm:p-10 pass-reveal">
 
-  <h1 class="text-3xl font-bold mb-4" style="font-family:Cinzel">
-    Booking Confirmed 🎉
-  </h1>
+      <!-- Top Gold Accent Bar -->
+      <div class="absolute top-0 left-0 right-0 h-1.5"
+        style="background: linear-gradient(90deg, var(--gold-deep), var(--gold), #fff4cc);"></div>
 
-  <div id="content" class="text-left space-y-2 hidden">
-    <p><b>Car:</b> <span id="carName"></span></p>
-    <p><b>Name:</b> <span id="fullName"></span></p>
-    <p><b>Pickup:</b> <span id="pickup"></span></p>
-    <p><b>Drop:</b> <span id="drop"></span></p>
-    <p class="text-xl font-bold text-green-700">
-      Total: ₹<span id="amount"></span>
-    </p>
-  </div>
+      <!-- Status Header -->
+      <div class="text-center mb-8">
+        <div class="relative w-16 h-16 mx-auto mb-5 flex items-center justify-center">
+          <div class="pulse-halo"></div>
+          <div class="w-16 h-16 rounded-full flex items-center justify-center text-black text-2xl shadow-lg"
+            style="background: linear-gradient(135deg, #f3d77c 0%, #d4af37 100%);">
+            <i class="fa-solid fa-check"></i>
+          </div>
+        </div>
 
-  <p id="error" class="text-red-600 hidden">
-    ❌ No booking found
-  </p>
-<a href="payment.html"
-   class="inline-block mt-6 bg-green-700 hover:bg-green-800 transition transform hover:scale-105 text-white px-6 py-3 rounded-lg"
->
-  Proceed to Payment →
-</a>
+        <span id="bookingRefBadge"
+          class="inline-block px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.25em] border border-yellow-500 border-opacity-30 mb-3"
+          style="background: rgba(226,190,83,0.1); color: var(--gold-soft);">
+          Reservation Verified
+        </span>
 
+        <h1 class="font-syne text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+          Booking <span class="italic font-serif-lux font-normal text-4xl sm:text-5xl" style="color: var(--gold);">Confirmed</span>
+        </h1>
+        <p class="text-gray-400 text-sm font-light mt-1.5">
+          Your vehicle has been reserved and queued for concierge dispatch.
+        </p>
+      </div>
 
-<script type="module">
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+      <!-- Loading State -->
+      <div id="loadingState" class="text-center py-10 text-gray-400">
+        <i class="fa-solid fa-circle-notch fa-spin text-2xl mb-3" style="color: var(--gold);"></i>
+        <p class="text-xs uppercase tracking-[0.24em]">Retrieving Reservation Dossier...</p>
+      </div>
 
-const supabase = createClient(
-  "https://ecuvhnvpajodymdibuwt.supabase.co",
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjdXZobnZwYWpvZHltZGlidXd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk5MjA0ODcsImV4cCI6MjA4NTQ5NjQ4N30.qJclkXxnYjPu7vSZD4MGyJch6n4pCjcd9HiD8hdM31g"
-);
+      <!-- CONFIRMED DOSSIER CONTENT (PRESERVED IDs) -->
+      <div id="content" class="hidden text-left">
 
-const bookingId = localStorage.getItem("bookingId");
-console.log("Booking ID:", bookingId);
+        <!-- Vehicle & Driver Header Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-5 rounded-2xl bg-white bg-opacity-5 border border-white border-opacity-10">
+          <div>
+            <p class="text-[10px] uppercase tracking-[0.22em] text-gray-400 mb-1">Reserved Vehicle</p>
+            <p id="carName" class="font-syne text-lg font-bold text-white leading-snug"></p>
+          </div>
+          <div class="sm:text-right">
+            <p class="text-[10px] uppercase tracking-[0.22em] text-gray-400 mb-1">Primary Driver</p>
+            <p id="fullName" class="font-semibold text-base text-gray-100"></p>
+          </div>
+        </div>
 
+        <!-- Route & Schedule Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+          <!-- Pickup -->
+          <div class="p-5 rounded-2xl border border-emerald-500 border-opacity-25 bg-emerald-500 bg-opacity-5">
+            <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400 mb-2">
+              <i class="fa-solid fa-circle-dot"></i> Origin &amp; Pickup
+            </div>
+            <div id="pickup" class="text-xs sm:text-sm text-gray-200 leading-relaxed font-medium"></div>
+          </div>
 
-const content = document.getElementById("content");
-const error = document.getElementById("error");
+          <!-- Dropoff -->
+          <div class="p-5 rounded-2xl border border-blue-500 border-opacity-25 bg-blue-500 bg-opacity-5">
+            <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-blue-400 mb-2">
+              <i class="fa-solid fa-location-dot"></i> Destination &amp; Drop
+            </div>
+            <div id="drop" class="text-xs sm:text-sm text-gray-200 leading-relaxed font-medium"></div>
+          </div>
+        </div>
 
-if (!bookingId) {
-  error.classList.remove("hidden");
-} else {
-  loadBooking();
-}
-async function loadBooking() {
+        <!-- Ticket Perforation Divider -->
+        <div class="ticket-divider"></div>
 
-  const id = Number(bookingId);   // 🔥 convert to number
+        <!-- Total Payable Box -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl border border-yellow-500 border-opacity-30"
+          style="background: linear-gradient(135deg, rgba(226,190,83,0.14) 0%, rgba(226,190,83,0.03) 100%);">
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-[0.24em]" style="color: var(--gold);">
+              Total Amount Payable
+            </p>
+            <p class="text-xs text-gray-400 mt-0.5">Includes concierge delivery &amp; insurance</p>
+          </div>
+          <div class="font-syne text-3xl sm:text-4xl font-extrabold text-white">
+            ₹<span id="amount">0</span>
+          </div>
+        </div>
 
-  const { data, error: err } = await supabase
-    .from("booking")
-    .select("*")
-    .eq("id", id)
-    .single();  // 🔥 use single again
+        <!-- Action CTA -->
+        <div class="mt-8 flex flex-col sm:flex-row items-center gap-4">
+          <a href="payment.html" id="paymentBtn"
+            class="btn-gold-cinema w-full py-4 px-8 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-3 shadow-xl">
+            Proceed to Payment <i class="fa-solid fa-arrow-right"></i>
+          </a>
+        </div>
+      </div>
 
-  if (err || !data) {
-    error.classList.remove("hidden");
-    return;
-  }
+      <!-- ERROR STATE (PRESERVED ID) -->
+      <div id="error" class="hidden text-center py-8">
+        <div class="w-14 h-14 rounded-full bg-red-500 bg-opacity-15 border border-red-500 border-opacity-30 text-red-400 flex items-center justify-center mx-auto mb-4 text-xl">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3 class="font-syne text-xl font-bold text-white mb-2">No Booking Found</h3>
+        <p class="text-sm text-gray-400 mb-6">We couldn't locate an active reservation session.</p>
+        <a href="home.html"
+          class="btn-gold-cinema inline-flex items-center gap-2 px-7 py-3.5 rounded-xl text-xs">
+          Return to Showroom <i class="fa-solid fa-arrow-right"></i>
+        </a>
+      </div>
 
-  const booking = data;
+    </div>
+  </main>
 
-  content.classList.remove("hidden");
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // Entrance Animation
+    gsap.from(".pass-reveal", {
+      y: 32,
+      opacity: 0,
+      duration: 0.9,
+      ease: "power3.out"
+    });
 
-  document.getElementById("carName").textContent = booking.car_name;
-  document.getElementById("fullName").textContent = booking.full_name;
- document.getElementById("pickup").innerHTML =
-  `${booking.pickup_date} ${booking.pickup_time}<br>
-   ${booking.pickup_address || "Location not available"}`;
+    const supabaseClient = supabase.createClient(
+      "https://ecuvhnvpajodymdibuwt.supabase.co",
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjdXZobnZwYWpvZHltZGlidXd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk5MjA0ODcsImV4cCI6MjA4NTQ5NjQ4N30.qJclkXxnYjPu7vSZD4MGyJch6n4pCjcd9HiD8hdM31g"
+    );
 
-document.getElementById("drop").innerHTML =
-  `${booking.drop_date} ${booking.drop_time}<br>
-   ${booking.drop_address || "Location not available"}`;
-   document.getElementById("amount").textContent = booking.total_amount || 0;
-}
+    const bookingId = localStorage.getItem("bookingId");
+    const content = document.getElementById("content");
+    const errorEl = document.getElementById("error");
+    const loadingState = document.getElementById("loadingState");
 
-</script>
+    if (!bookingId) {
+      if (loadingState) loadingState.classList.add("hidden");
+      errorEl.classList.remove("hidden");
+    } else {
+      loadBooking();
+    }
 
+    async function loadBooking() {
+      const id = Number(bookingId);
+
+      const { data, error: err } = await supabaseClient
+        .from("booking")
+        .select("*")
+        .eq("id", id)
+        .single();
+
+      if (loadingState) loadingState.classList.add("hidden");
+
+      if (err || !data) {
+        errorEl.classList.remove("hidden");
+        return;
+      }
+
+      const booking = data;
+      content.classList.remove("hidden");
+
+      const refBadge = document.getElementById("bookingRefBadge");
+      if (refBadge) refBadge.textContent = `Dossier #RON-${String(booking.id).padStart(4, '0')}`;
+
+      document.getElementById("carName").textContent = booking.car_name;
+      document.getElementById("fullName").textContent = booking.full_name;
+
+      document.getElementById("pickup").innerHTML =
+        `<span class="text-white font-bold">${booking.pickup_date} &bull; ${booking.pickup_time}</span><br>
+         <span class="text-gray-400 text-xs">${booking.pickup_address || "Location not available"}</span>`;
+
+      document.getElementById("drop").innerHTML =
+        `<span class="text-white font-bold">${booking.drop_date} &bull; ${booking.drop_time}</span><br>
+         <span class="text-gray-400 text-xs">${booking.drop_address || "Location not available"}</span>`;
+
+      document.getElementById("amount").textContent = booking.total_amount || 0;
+    }
+  </script>
 
 </body>
+
 </html>

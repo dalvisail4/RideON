@@ -1,309 +1,766 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Luxury Cars | RideON</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RideON — Luxury &amp; Executive Collection</title>
 
-<link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <!-- Tailwind + Fonts + FA -->
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Syne:wght@600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
-<style>
-:root{
---bg:#F7F7E8;
---card:#ffffff;
---accent:#114b72;
-}
+  <!-- GSAP + ScrollTrigger + Lenis Smooth Scroll -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
 
-body{
-font-family:Inter;
-background:var(--bg);
-margin:0;
-}
+  <style>
+    :root {
+      --bg-void: #05070b;
+      --bg-surface: #0b0f17;
+      --bg-card: #101622;
+      --gold: #e2be53;
+      --gold-soft: #f7e6ad;
+      --gold-deep: #9c7a1c;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
 
-.filter-panel{
-background:var(--card);
-padding:20px;
-border-radius:12px;
-box-shadow:0 6px 18px rgba(0,0,0,.06);
-width:260px;
-}
+    * {
+      box-sizing: border-box;
+    }
 
-.car-card{
-background:#fff;
-border-radius:14px;
-padding:14px;
-border:1px solid #e8e8e8;
-box-shadow:0 4px 12px rgba(0,0,0,.08);
-transition:.25s;
-cursor:pointer;
-display:flex;
-flex-direction:column;
-}
+    html.lenis,
+    html.lenis body {
+      height: auto;
+    }
 
-.car-card:hover{
-transform:translateY(-6px);
-box-shadow:0 12px 30px rgba(0,0,0,.12);
-}
+    .lenis.lenis-smooth {
+      scroll-behavior: auto !important;
+    }
 
-.car-img{
-height:160px;
-width:100%;
-object-fit:cover;
-border-radius:10px;
-margin-bottom:10px;
-}
-</style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-syne {
+      font-family: 'Syne', sans-serif;
+    }
+
+    .font-serif-lux {
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    /* ================= FILM GRAIN & SCROLL PROGRESS ================= */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    #scrollProgress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold-deep), var(--gold), #fff5d6);
+      box-shadow: 0 0 14px rgba(226, 190, 83, 0.85);
+      z-index: 110;
+    }
+
+    /* ================= FLOATING PILL NAVBAR ================= */
+    .nav-shell {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 1320px;
+      z-index: 60;
+      background: rgba(11, 15, 23, 0.72);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 9999px;
+      padding: 12px 26px;
+      transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .nav-shell.scrolled {
+      top: 10px;
+      background: rgba(5, 7, 11, 0.94);
+      border-color: rgba(226, 190, 83, 0.25);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .nav-item {
+      color: rgba(248, 250, 252, 0.72);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      transition: color 0.3s ease;
+    }
+
+    .nav-item:hover,
+    .nav-item.active {
+      color: var(--gold);
+    }
+
+    /* ================= GLASS SIDEBAR & FORM CONTROLS ================= */
+    .filter-glass {
+      background: rgba(16, 22, 34, 0.82);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .cinema-input {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      border-radius: 14px;
+      transition: all 0.3s ease;
+      color-scheme: dark;
+    }
+
+    .cinema-input:focus {
+      outline: none;
+      border-color: var(--gold);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 0 0 3px rgba(226, 190, 83, 0.15);
+    }
+
+    /* Custom Gold Range Slider */
+    input[type="range"].gold-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 9999px;
+      outline: none;
+    }
+
+    input[type="range"].gold-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--gold);
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(226, 190, 83, 0.8);
+      transition: transform 0.2s ease;
+    }
+
+    input[type="range"].gold-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    /* Custom Checkbox */
+    .gold-check {
+      accent-color: #e2be53;
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    /* ================= CINEMA CAR CARD ================= */
+    .car-card {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, #121927 0%, #0b0f17 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 26px;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.4s ease, box-shadow 0.55s ease;
+    }
+
+    .car-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -130%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.18), transparent);
+      transform: skewX(-20deg);
+      transition: left 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .car-card:hover::after {
+      left: 160%;
+    }
+
+    .car-card:hover {
+      transform: translateY(-8px);
+      border-color: rgba(226, 190, 83, 0.55);
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.78);
+    }
+
+    /* Gold Cinema Button */
+    .btn-gold-cinema {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #f3d77c 0%, #d4af37 55%, #a17e1b 100%);
+      color: #05070b;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+    }
+
+    .btn-gold-cinema:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(226, 190, 83, 0.45);
+    }
+
+    /* Date Pulse Highlight */
+    @keyframes datePulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(226, 190, 83, 0); border-color: rgba(255,255,255,0.1); }
+      50% { box-shadow: 0 0 0 6px rgba(226, 190, 83, 0.35); border-color: #e2be53; }
+    }
+
+    .date-attention {
+      animation: datePulse 0.9s ease 2;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #05070b;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #232d42;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--gold);
+    }
+  </style>
 </head>
 
 <body>
+  <div class="film-grain"></div>
+  <div id="scrollProgress"></div>
 
-<header class="py-4 px-6">
-<div class="max-w-7xl mx-auto">
-<input id="searchInput" type="text" placeholder="Search luxury car..."
-class="w-full rounded-lg p-4 border shadow bg-white">
-</div>
-</header>
+  <!-- ================= FLOATING CINEMA TOAST ================= -->
+  <div id="cinemaToast"
+    class="fixed bottom-7 right-7 z-50 hidden items-center gap-3.5 px-5 py-4 rounded-2xl border border-yellow-500 border-opacity-40 shadow-2xl text-sm text-white"
+    style="background: rgba(11, 15, 23, 0.95); backdrop-filter: blur(16px);">
+    <div class="w-9 h-9 rounded-xl flex items-center justify-center text-black flex-shrink-0"
+      style="background: var(--gold);">
+      <i class="fa-solid fa-calendar-days"></i>
+    </div>
+    <div>
+      <p class="font-bold text-xs uppercase tracking-wider" style="color: var(--gold);">Select Travel Dates</p>
+      <p id="toastMsg" class="text-xs text-gray-300 mt-0.5">Choose your Pickup &amp; Drop dates to reserve this vehicle.</p>
+    </div>
+  </div>
 
-<main class="max-w-7xl mx-auto px-6 py-8">
-<div class="flex gap-8">
+  <!-- ================= FLOATING PILL NAVBAR ================= -->
+  <nav id="mainNav" class="nav-shell flex items-center justify-between">
+    <a href="home.html" class="flex items-center gap-3 group">
+      <div class="w-9 h-9 rounded-full flex items-center justify-center border border-yellow-500 border-opacity-40 bg-yellow-500 bg-opacity-10 group-hover:scale-105 transition">
+        <i class="fa-solid fa-car-side text-sm" style="color: var(--gold);"></i>
+      </div>
+      <span class="text-xl font-extrabold tracking-[0.14em] text-white font-syne">
+        RIDE<span style="color: var(--gold);">ON</span>
+      </span>
+    </a>
 
-<!-- FILTER PANEL -->
-<aside class="filter-panel self-start" style="align-self: flex-start; height: max-content;">
+    <div class="hidden md:flex items-center gap-8">
+      <a href="home.html" class="nav-item">Home</a>
+      <a href="economy.html" class="nav-item">Economy &amp; SUV</a>
+      <a href="luxury.html" class="nav-item active">Luxury</a>
+      <a href="electric.html" class="nav-item">Electric</a>
+    </div>
 
-<h3 class="font-bold">Max Price ₹<span id="priceLabel">5000</span></h3>
-<input id="priceRange" type="range" min="0" max="5000" value="5000" class="w-full">
+    <a href="home.html"
+      class="px-4 py-2 rounded-full border border-white border-opacity-15 hover:border-yellow-400 text-xs font-semibold uppercase tracking-wider text-gray-200 hover:text-yellow-300 transition flex items-center gap-2">
+      <i class="fa-solid fa-arrow-left text-[10px]"></i> Showroom
+    </a>
+  </nav>
 
-<h3 class="mt-5 font-bold">Pickup Date</h3>
-<input type="date" id="filterPickupDate" class="border p-2 w-full rounded">
+  <!-- ================= WIDESCREEN CINEMATIC LUXURY HEADER ================= -->
+  <section class="relative pt-36 pb-16 px-6 md:px-12 overflow-hidden border-b border-white border-opacity-10">
+    <!-- Scenic Luxury Backdrop -->
+    <div id="luxHeroBg" class="absolute inset-0 bg-cover bg-center opacity-40 scale-105"
+      style="background-image: url('lux/bmw5 black.jpg');"></div>
+    <div class="absolute inset-0"
+      style="background: radial-gradient(circle at 30% 30%, rgba(5,7,11,0.3) 0%, rgba(5,7,11,0.92) 70%, #05070b 100%);">
+    </div>
 
-<h3 class="mt-4 font-bold">Drop Date</h3>
-<input type="date" id="filterDropDate" class="border p-2 w-full rounded">
+    <div class="relative z-10 max-w-7xl mx-auto">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+        <div class="hero-intro">
+          <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-yellow-500 border-opacity-30 bg-white bg-opacity-5 text-[11px] uppercase tracking-[0.28em] mb-5"
+            style="color: var(--gold-soft);">
+            <span class="w-2 h-2 rounded-full animate-pulse" style="background: var(--gold);"></span>
+            Flagship Marque &bull; Executive &amp; VIP
+          </div>
 
-<h3 class="mt-5 font-bold">Fuel</h3>
-<label><input type="checkbox" class="fuelFilter" value="Petrol"> Petrol</label><br>
-<label><input type="checkbox" class="fuelFilter" value="Diesel"> Diesel</label>
+          <h1 class="font-syne text-4xl sm:text-6xl font-extrabold text-white leading-tight">
+            Luxury <span class="italic font-serif-lux font-normal text-5xl sm:text-7xl" style="color: var(--gold);">&amp; Prestige</span>
+          </h1>
+          <p class="text-gray-300 text-base sm:text-lg font-light max-w-2xl mt-3 leading-relaxed">
+            Hand-inspected German &amp; British flagship sedans and luxury SUVs—delivered white-glove for red-carpet arrivals and grand touring.
+          </p>
+        </div>
 
-<h3 class="mt-5 font-bold">Transmission</h3>
-<label><input type="checkbox" class="transFilter" value="Manual"> Manual</label><br>
-<label><input type="checkbox" class="transFilter" value="Automatic"> Automatic</label>
+        <!-- Live Search Bar -->
+        <div class="hero-intro w-full lg:w-96">
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm"></i>
+            <input id="searchInput" type="text" placeholder="Search BMW, Mercedes, Audi..."
+              class="cinema-input w-full pl-11 pr-4 py-3.5 text-sm placeholder-gray-400">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-<h3 class="mt-5 font-bold">Brand</h3>
-<label><input type="checkbox" class="brandFilter" value="Toyota"> Toyota</label><br>
-<label><input type="checkbox" class="brandFilter" value="BMW"> BMW</label><br>
-<label><input type="checkbox" class="brandFilter" value="Mercedes"> Mercedes</label>
+  <!-- ================= MAIN SHOWROOM & STICKY FILTER RAIL ================= -->
+  <main class="max-w-7xl mx-auto px-6 md:px-12 py-12 flex flex-col lg:flex-row gap-8 items-start">
 
-</aside>
+    <!-- GLASSMORPHIC FILTER SIDEBAR -->
+    <aside class="filter-glass w-full lg:w-72 p-6 lg:sticky lg:top-28 flex-shrink-0">
+      <div class="flex items-center justify-between pb-4 mb-5 border-b border-white border-opacity-10">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-crown text-xs" style="color: var(--gold);"></i>
+          <h2 class="font-syne text-sm font-bold uppercase tracking-wider text-white">Refine Luxury</h2>
+        </div>
+        <button onclick="resetAllFilters()"
+          class="text-[11px] uppercase tracking-wider text-gray-400 hover:text-yellow-400 transition">
+          Reset
+        </button>
+      </div>
 
-<!-- CAR GRID -->
-<section id="luxuryCars"
-class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 flex-1">
-</section>
+      <!-- Max Price Slider -->
+      <div class="mb-6">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Max Hourly Rate</span>
+          <span id="priceLabel" class="font-syne font-bold text-sm" style="color: var(--gold);">₹5000</span>
+        </div>
+        <input id="priceRange" type="range" min="0" max="5000" value="5000" class="gold-slider">
+      </div>
 
-</div>
-</main>
+      <!-- Travel Dates (Required for Booking) -->
+      <div id="dateFilterBox" class="p-3.5 rounded-2xl bg-white bg-opacity-5 border border-white border-opacity-10 mb-6 space-y-3">
+        <p class="text-[10px] font-bold uppercase tracking-[0.2em]" style="color: var(--gold);">
+          <i class="fa-regular fa-calendar mr-1"></i> Trip Schedule
+        </p>
+        <div>
+          <label class="block text-[11px] text-gray-400 mb-1">Pickup Date</label>
+          <input type="date" id="filterPickupDate" class="cinema-input p-2.5 w-full text-xs">
+        </div>
+        <div>
+          <label class="block text-[11px] text-gray-400 mb-1">Drop Date</label>
+          <input type="date" id="filterDropDate" class="cinema-input p-2.5 w-full text-xs">
+        </div>
+      </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-const supabaseClient = supabase.createClient("https://ecuvhnvpajodymdibuwt.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjdXZobnZwYWpvZHltZGlidXd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk5MjA0ODcsImV4cCI6MjA4NTQ5NjQ4N30.qJclkXxnYjPu7vSZD4MGyJch6n4pCjcd9HiD8hdM31g");
+      <!-- Fuel Type -->
+      <div class="mb-6">
+        <h3 class="text-xs uppercase tracking-wider text-gray-400 font-semibold mb-3">Powertrain</h3>
+        <div class="space-y-2.5 text-sm text-gray-200">
+          <label class="flex items-center gap-3 cursor-pointer hover:text-white">
+            <input type="checkbox" class="fuelFilter gold-check" value="Petrol">
+            <span>Petrol</span>
+          </label>
+          <label class="flex items-center gap-3 cursor-pointer hover:text-white">
+            <input type="checkbox" class="fuelFilter gold-check" value="Diesel">
+            <span>Diesel</span>
+          </label>
+          <label class="flex items-center gap-3 cursor-pointer hover:text-white">
+            <input type="checkbox" class="fuelFilter gold-check" value="Hybrid">
+            <span>Hybrid</span>
+          </label>
+        </div>
+      </div>
 
-document.addEventListener("DOMContentLoaded",function(){
+      <!-- Transmission -->
+      <div class="mb-6">
+        <h3 class="text-xs uppercase tracking-wider text-gray-400 font-semibold mb-3">Transmission</h3>
+        <div class="space-y-2.5 text-sm text-gray-200">
+          <label class="flex items-center gap-3 cursor-pointer hover:text-white">
+            <input type="checkbox" class="transFilter gold-check" value="Automatic">
+            <span>Automatic</span>
+          </label>
+          <label class="flex items-center gap-3 cursor-pointer hover:text-white">
+            <input type="checkbox" class="transFilter gold-check" value="Manual">
+            <span>Manual</span>
+          </label>
+        </div>
+      </div>
 
-const search=document.getElementById("searchInput")
-const price=document.getElementById("priceRange")
-const priceLabel=document.getElementById("priceLabel")
-const pickup=document.getElementById("filterPickupDate")
-const drop=document.getElementById("filterDropDate")
+      <!-- Brand -->
+      <div>
+        <h3 class="text-xs uppercase tracking-wider text-gray-400 font-semibold mb-3">Marque</h3>
+        <div class="space-y-2.5 text-sm text-gray-200">
+          <label class="flex items-center gap-3 cursor-pointer hover:text-white">
+            <input type="checkbox" class="brandFilter gold-check" value="BMW">
+            <span>BMW</span>
+          </label>
+          <label class="flex items-center gap-3 cursor-pointer hover:text-white">
+            <input type="checkbox" class="brandFilter gold-check" value="Mercedes">
+            <span>Mercedes-Benz</span>
+          </label>
+          <label class="flex items-center gap-3 cursor-pointer hover:text-white">
+            <input type="checkbox" class="brandFilter gold-check" value="Audi">
+            <span>Audi</span>
+          </label>
+          <label class="flex items-center gap-3 cursor-pointer hover:text-white">
+            <input type="checkbox" class="brandFilter gold-check" value="Jaguar">
+            <span>Jaguar</span>
+          </label>
+          <label class="flex items-center gap-3 cursor-pointer hover:text-white">
+            <input type="checkbox" class="brandFilter gold-check" value="Toyota">
+            <span>Toyota</span>
+          </label>
+        </div>
+      </div>
+    </aside>
 
-priceLabel.innerText=price.value
+    <!-- CAR GRID COLUMN -->
+    <div class="flex-1 w-full">
+      <!-- Status Bar -->
+      <div class="flex items-center justify-between mb-6 pb-4 border-b border-white border-opacity-10">
+        <p class="text-xs uppercase tracking-[0.2em] text-gray-400">
+          Showing <span id="visibleCount" class="text-white font-bold">0</span> Executive Vehicles
+        </p>
+        <span class="text-xs text-gray-400 hidden sm:inline">
+          <i class="fa-solid fa-crown mr-1" style="color: var(--gold);"></i> White-Glove Concierge
+        </span>
+      </div>
 
-function applyFilters() {
-    const getChecked = sel => Array.from(document.querySelectorAll(sel + ":checked")).map(cb => cb.value.toLowerCase().trim());
-    const brands = getChecked(".brandFilter");
-    const fuels = getChecked(".fuelFilter");
-    const trans = getChecked(".transFilter");
-    const q = (document.getElementById("searchInput")?.value || "").toLowerCase().trim();
-    const max = parseInt(document.getElementById("priceRange")?.value || "999999");
-    const pickup = document.getElementById("filterPickupDate")?.value;
-    const drop = document.getElementById("filterDropDate")?.value;
+      <!-- Dynamic Supabase Luxury Cards Grid -->
+      <section id="luxuryCars" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-7">
+      </section>
+    </div>
+  </main>
 
-    document.querySelectorAll(".car-card").forEach(card => {
-        let show = true;
-        const name = (card.dataset.name || "").toLowerCase();
-        const brand = (card.dataset.brand || "").toLowerCase();
-        const fuel = (card.dataset.fuel || "").toLowerCase();
-        const t = (card.dataset.transmission || "").toLowerCase();
-        const cost = parseInt(card.dataset.price || "0");
-        const from = card.dataset.availablefrom;
-        const to = card.dataset.availableto;
+  <!-- ================= SCRIPTS ================= -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    gsap.registerPlugin(ScrollTrigger);
 
-        if (q && !name.includes(q)) show = false;
-        
-        // Use .some() securely handles compound definitions like "PETROL/CNG" matching a "Petrol" checkbox
-        if (brands.length > 0 && !brands.some(b => brand.includes(b))) show = false;
-        if (fuels.length > 0 && !fuels.some(f => fuel.includes(f))) show = false;
-        if (trans.length > 0 && !trans.some(tr => t.includes(tr))) show = false;
-        
-        if (cost > max) show = false;
-        if (pickup && from && pickup < from) show = false;
-        if (drop && to && drop > to) show = false;
-
-        card.style.display = show ? "" : "none";
+    // 1. LENIS ULTRA-SMOOTH SCROLLING
+    const lenis = new Lenis({
+      duration: 1.2,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true
     });
-}
 
-// Ensure the updated filter is available globally for the DOM listeners
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add((time) => lenis.raf(time * 1000));
+    gsap.ticker.lagSmoothing(0);
 
-// Ensure the updated filter is available globally for the DOM listeners
-window.applyFilters = applyFilters;
+    // Scroll Progress & Navbar State
+    const scrollProgress = document.getElementById('scrollProgress');
+    const mainNav = document.getElementById('mainNav');
 
-// REBIND EVENT LISTENERS Wiped out during V8 Patches
-(function bindFilters() {
-    const searchInp = document.getElementById("searchInput");
-    if (searchInp) searchInp.addEventListener("input", applyFilters);
+    window.addEventListener('scroll', () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (scrollProgress) {
+        scrollProgress.style.width = (docHeight > 0 ? (scrollTop / docHeight) * 100 : 0) + '%';
+      }
+      if (mainNav) {
+        mainNav.classList.toggle('scrolled', scrollTop > 30);
+      }
+    });
 
-    const prcRng = document.getElementById("priceRange");
-    const prcLbl = document.getElementById("priceLabel");
-    if (prcRng) prcRng.addEventListener("input", () => {
-        if (prcLbl) prcLbl.textContent = "₹" + prcRng.value;
+    // Hero Entrance Choreography
+    gsap.from('.hero-intro', {
+      y: 28,
+      opacity: 0,
+      duration: 0.9,
+      stagger: 0.12,
+      ease: 'power3.out'
+    });
+
+    // Toast Helper
+    let toastTimer = null;
+    function showCinemaToast(message) {
+      const toast = document.getElementById('cinemaToast');
+      const msgEl = document.getElementById('toastMsg');
+      if (!toast) return;
+      if (msgEl && message) msgEl.textContent = message;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      gsap.fromTo(toast, { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: 'power2.out' });
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        gsap.to(toast, {
+          y: 20,
+          opacity: 0,
+          duration: 0.35,
+          onComplete: () => {
+            toast.classList.add('hidden');
+            toast.classList.remove('flex');
+          }
+        });
+      }, 4000);
+    }
+
+    // 2. SUPABASE CLIENT & FLEET LOGIC (PRESERVED)
+    const supabaseClient = supabase.createClient(
+      "https://ecuvhnvpajodymdibuwt.supabase.co",
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjdXZobnZwYWpvZHltZGlidXd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk5MjA0ODcsImV4cCI6MjA4NTQ5NjQ4N30.qJclkXxnYjPu7vSZD4MGyJch6n4pCjcd9HiD8hdM31g"
+    );
+
+    document.addEventListener("DOMContentLoaded", function () {
+      const search = document.getElementById("searchInput");
+      const price = document.getElementById("priceRange");
+      const priceLabel = document.getElementById("priceLabel");
+      const pickupInput = document.getElementById("filterPickupDate");
+      const dropInput = document.getElementById("filterDropDate");
+
+      if (priceLabel && price) {
+        priceLabel.textContent = "₹" + price.value;
+      }
+
+      function applyFilters() {
+        const getChecked = sel => Array.from(document.querySelectorAll(sel + ":checked")).map(cb => cb.value.toLowerCase().trim());
+        const brands = getChecked(".brandFilter");
+        const fuels = getChecked(".fuelFilter");
+        const trans = getChecked(".transFilter");
+        const q = (document.getElementById("searchInput")?.value || "").toLowerCase().trim();
+        const max = parseInt(document.getElementById("priceRange")?.value || "999999");
+        const pickup = document.getElementById("filterPickupDate")?.value;
+        const drop = document.getElementById("filterDropDate")?.value;
+
+        let visible = 0;
+
+        document.querySelectorAll(".car-card").forEach(card => {
+          let show = true;
+          const name = (card.dataset.name || "").toLowerCase();
+          const brand = (card.dataset.brand || "").toLowerCase();
+          const fuel = (card.dataset.fuel || "").toLowerCase();
+          const t = (card.dataset.transmission || "").toLowerCase();
+          const cost = parseInt(card.dataset.price || "0");
+          const from = card.dataset.availablefrom;
+          const to = card.dataset.availableto;
+
+          if (q && !name.includes(q) && !brand.includes(q)) show = false;
+          if (brands.length > 0 && !brands.some(b => brand.includes(b))) show = false;
+          if (fuels.length > 0 && !fuels.some(f => fuel.includes(f))) show = false;
+          if (trans.length > 0 && !trans.some(tr => t.includes(tr))) show = false;
+          if (cost > max) show = false;
+          if (pickup && from && pickup < from) show = false;
+          if (drop && to && drop > to) show = false;
+
+          card.style.display = show ? "" : "none";
+          if (show) visible++;
+        });
+
+        const countEl = document.getElementById("visibleCount");
+        if (countEl) countEl.textContent = visible;
+      }
+
+      window.applyFilters = applyFilters;
+
+      window.resetAllFilters = function () {
+        if (search) search.value = "";
+        if (price) {
+          price.value = 5000;
+          if (priceLabel) priceLabel.textContent = "₹5000";
+        }
+        if (pickupInput) pickupInput.value = "";
+        if (dropInput) dropInput.value = "";
+        document.querySelectorAll(".brandFilter, .fuelFilter, .transFilter").forEach(cb => cb.checked = false);
         applyFilters();
-    });
+      };
 
-    const pkpInp = document.getElementById("filterPickupDate");
-    if (pkpInp) pkpInp.addEventListener("change", applyFilters);
+      // Bind Filter Event Listeners
+      (function bindFilters() {
+        if (search) search.addEventListener("input", applyFilters);
+        if (price) {
+          price.addEventListener("input", () => {
+            if (priceLabel) priceLabel.textContent = "₹" + price.value;
+            applyFilters();
+          });
+        }
+        if (pickupInput) pickupInput.addEventListener("change", applyFilters);
+        if (dropInput) dropInput.addEventListener("change", applyFilters);
 
-    const drpInp = document.getElementById("filterDropDate");
-    if (drpInp) drpInp.addEventListener("change", applyFilters);
+        document.querySelectorAll(".brandFilter").forEach(cb => cb.addEventListener("change", applyFilters));
+        document.querySelectorAll(".fuelFilter").forEach(cb => cb.addEventListener("change", applyFilters));
+        document.querySelectorAll(".transFilter").forEach(cb => cb.addEventListener("change", applyFilters));
+      })();
 
-    document.querySelectorAll(".brandFilter").forEach(cb => cb.addEventListener("change", applyFilters));
-    document.querySelectorAll(".fuelFilter").forEach(cb => cb.addEventListener("change", applyFilters));
-    document.querySelectorAll(".transFilter").forEach(cb => cb.addEventListener("change", applyFilters));
-})();
+      // Enforce today as minimum date allowed
+      const todayStr = new Date().toISOString().split("T")[0];
+      if (pickupInput && dropInput) {
+        pickupInput.min = todayStr;
+        dropInput.min = todayStr;
 
-
-  // Enforce today as the minimum date allowed
-  const pickupInput = document.getElementById("filterPickupDate");
-  const dropInput = document.getElementById("filterDropDate");
-  const todayStr = new Date().toISOString().split("T")[0];
-  if(pickupInput && dropInput) {
-      pickupInput.min = todayStr;
-      dropInput.min = todayStr;
-
-      pickupInput.addEventListener("change", () => {
-        dropInput.min = pickupInput.value;
-      });
-  }
-
-  window.initiateBooking = function(carId, carName, carPrice, carImage) {
-    const pickup = pickupInput ? pickupInput.value : "";
-    const drop = dropInput ? dropInput.value : "";
-    
-    if (!pickup || !drop) {
-      alert("⚠️ Please select both Pickup and Drop dates in the left filter panel first!");
-      return;
-    }
-    
-    if (new Date(drop) < new Date(pickup)) {
-      alert("⚠️ Drop date cannot be before the Pickup date!");
-      return;
-    }
-    
-    localStorage.setItem('pickupDate', pickup);
-    localStorage.setItem('dropDate', drop);
-    localStorage.setItem('selectedCarId', carId);
-    localStorage.setItem('selectedCarName', carName);
-    localStorage.setItem('selectedCarPrice', carPrice);
-    localStorage.setItem('selectedCarImage', carImage);
-    
-    window.location.href = "booking.html";
-  };
-
-  async function loadDynamicCars() {
-      const container = document.getElementById("luxuryCars");
-      container.innerHTML = `<div class="col-span-3 text-center text-gray-500 py-10">Loading live luxury fleet...</div>`;
-      
-      const { data, error } = await supabaseClient.from("cars").select("*").eq("category", "luxury").order("created_at", { ascending: false });
-      
-      if (error) {
-          console.error(error);
-          container.innerHTML = `<div class="col-span-3 text-center text-red-500">Error loading fleet.</div>`;
-          return;
+        pickupInput.addEventListener("change", () => {
+          dropInput.min = pickupInput.value;
+        });
       }
-      if (!data || data.length === 0) {
-          container.innerHTML = `<div class="col-span-3 text-center text-gray-500">No luxury cars available yet.</div>`;
+
+      // Preserved Booking Trigger with Smooth Date Guidance
+      window.initiateBooking = function (carId, carName, carPrice, carImage) {
+        const pickup = pickupInput ? pickupInput.value : "";
+        const drop = dropInput ? dropInput.value : "";
+
+        if (!pickup || !drop) {
+          showCinemaToast("Please select both Pickup and Drop dates in the Refine Luxury panel first.");
+          const dateBox = document.getElementById("dateFilterBox");
+          if (dateBox) {
+            lenis.scrollTo(dateBox, { offset: -130 });
+            dateBox.classList.remove("date-attention");
+            void dateBox.offsetWidth;
+            dateBox.classList.add("date-attention");
+          }
           return;
-      }
-      
-      
-      
-      
-      
-      
-      
-      container.innerHTML = "";
-      container.innerHTML = "";
-      data.forEach(car => {
-          container.innerHTML += `
-          <div class="car-card min-w-0 bg-white rounded-3xl overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.06)] border border-gray-100 flex flex-col group relative transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_24px_rgba(0,0,0,0.12)] p-4 w-full h-full"
-               data-name="${car.name || ''}" 
-               data-brand="${car.brand || ''}" 
-               data-fuel="${car.fuel_type || ''}" 
-               data-transmission="${car.transmission || ''}" 
-               data-price="${car.rent_per_hour || 0}">
+        }
 
-             <!-- Image Box -->
-             <div class="w-full relative overflow-hidden group-hover:opacity-95 transition-opacity mb-4 bg-transparent border-none flex items-end justify-center" style="height: 180px;">
-                <img src="${car.image_url}" class="w-full h-full object-contain relative z-10 transform group-hover:scale-105 transition-transform duration-500 ease-out p-1" style="object-position: center bottom;" onerror="this.src='https://via.placeholder.com/400x200?text=No+Image'">
-             </div>
+        if (new Date(drop) < new Date(pickup)) {
+          showCinemaToast("Drop date cannot be earlier than the Pickup date.");
+          return;
+        }
 
-             <!-- Car Name -->
-             <h3 class="text-xl font-extrabold text-gray-900 mb-4 tracking-tight leading-tight w-full" style="font-family: 'Cinzel', serif;">${car.name}</h3>
+        localStorage.setItem('pickupDate', pickup);
+        localStorage.setItem('dropDate', drop);
+        localStorage.setItem('selectedCarId', carId);
+        localStorage.setItem('selectedCarName', carName);
+        localStorage.setItem('selectedCarPrice', carPrice);
+        localStorage.setItem('selectedCarImage', carImage);
 
-             <!-- Specs Row -->
-             <div class="flex flex-wrap items-center gap-3 mb-6">
-                <!-- Fuel -->
-                <div class="flex items-center gap-2 text-gray-700 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100 flex-shrink-0">
-                   <div class="w-6 h-6 rounded-full bg-blue-50 flex items-center justify-center border border-blue-100 text-blue-600 shadow-sm flex-shrink-0">
-                      <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                   </div>
-                   <span class="font-bold uppercase tracking-wider" style="font-size: 11px;">${car.fuel_type || 'Petrol'}</span>
-                </div>
-                
-                <!-- Transmission -->
-                <div class="flex items-center gap-2 text-gray-700 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100 flex-shrink-0">
-                   <div class="w-6 h-6 rounded-full bg-purple-50 flex items-center justify-center border border-purple-100 text-purple-600 shadow-sm flex-shrink-0">
-                      <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287-.947c.886.539 2.042.06 2.287.947 1.561-.379 2.6-1.561 2.978 0a1.532 1.532 0 01-2.287-.947c1.372.836-.734-2.942-2.106-2.106a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 012.287.947zM10 13a3 3 0 100-6 3 3 0 000 6z"></path></svg>
-                   </div>
-                   <span class="font-bold uppercase tracking-wider" style="font-size: 11px;">${car.transmission || 'Auto'}</span>
-                </div>
-             </div>
+        window.location.href = "booking.html";
+      };
 
-             <!-- Locked Bottom Wrapper (Pushes everything below strictly to the bottom line regardless of Title lengths) -->
-             <div class="mt-auto w-full pt-4">
-                 <!-- Divider -->
-                 <div class="w-full h-px bg-gray-100 mb-5"></div>
-
-                 <!-- Bottom Row -->
-                 <div class="flex justify-between items-center w-full">
-                    <p class="text-[26px] font-black leading-none uppercase text-[#114b72] flex items-baseline tracking-tight">
-                       ₹${car.rent_per_hour}<span class="font-bold text-gray-400 ml-1.5 tracking-widest text-[#888]" style="font-size: 12px;"> / hr</span>
-                    </p>
-
-                    <button onclick="initiateBooking('${car.id}', '${car.name.replace(/'/g, "&apos;")}', '${car.rent_per_hour}', '${car.image_url}')" 
-                       class="px-7 py-3 rounded-lg font-black uppercase tracking-[0.1em] transition-all text-white shadow hover:shadow-xl hover:-translate-y-1 flex-shrink-0" 
-                       style="background-color: #114b72; font-size: 12px;">
-                       Book
-                    </button>
-                 </div>
-             </div>
+      async function loadDynamicCars() {
+        const container = document.getElementById("luxuryCars");
+        container.innerHTML = `
+          <div class="col-span-full text-center text-gray-400 py-16">
+            <i class="fa-solid fa-circle-notch fa-spin text-2xl mb-3" style="color: var(--gold);"></i>
+            <p class="text-xs uppercase tracking-[0.25em]">Loading live luxury fleet...</p>
           </div>`;
-      });
-      if (window.applyFilters) window.applyFilters();
-  }
-  
-  loadDynamicCars();
-})
 
-</script>
+        const { data, error } = await supabaseClient
+          .from("cars")
+          .select("*")
+          .eq("category", "luxury")
+          .order("created_at", { ascending: false });
 
+        if (error) {
+          console.error(error);
+          container.innerHTML = `<div class="col-span-full text-center text-red-400 py-12">Error loading fleet.</div>`;
+          return;
+        }
+
+        if (!data || data.length === 0) {
+          container.innerHTML = `<div class="col-span-full text-center text-gray-400 py-12">No luxury cars available yet.</div>`;
+          return;
+        }
+
+        container.innerHTML = "";
+        data.forEach(car => {
+          container.innerHTML += `
+            <div class="car-card min-w-0 flex flex-col group p-5 w-full h-full"
+                 data-name="${car.name || ''}" 
+                 data-brand="${car.brand || ''}" 
+                 data-fuel="${car.fuel_type || ''}" 
+                 data-transmission="${car.transmission || ''}" 
+                 data-price="${car.rent_per_hour || 0}">
+
+              <!-- Top Tag -->
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-[10px] font-bold uppercase tracking-[0.22em] px-3 py-1 rounded-full border border-yellow-500 border-opacity-30"
+                  style="background: rgba(226,190,83,0.1); color: var(--gold-soft);">
+                  ${car.brand || 'Executive'}
+                </span>
+                <span class="w-2 h-2 rounded-full bg-green-400" title="Available Now"></span>
+              </div>
+
+              <!-- Car Stage Image -->
+              <div class="w-full relative overflow-hidden rounded-2xl mb-5 flex items-center justify-center p-3"
+                style="height: 185px; background: radial-gradient(circle at center, rgba(226,190,83,0.14) 0%, rgba(255,255,255,0.02) 75%);">
+                <img src="${car.image_url}"
+                  alt="${car.name}"
+                  class="w-full h-full object-contain relative z-10 transform group-hover:scale-105 transition-transform duration-700 ease-out"
+                  onerror="this.src='lux/LUXRY1.jpg'">
+              </div>
+
+              <!-- Car Title -->
+              <h3 class="font-syne text-xl font-bold text-white mb-4 tracking-tight leading-snug">
+                ${car.name}
+              </h3>
+
+              <!-- Spec Pills -->
+              <div class="flex flex-wrap items-center gap-2.5 mb-6">
+                <div class="flex items-center gap-2 text-gray-200 bg-white bg-opacity-5 px-3 py-1.5 rounded-xl border border-white border-opacity-10">
+                  <i class="fa-solid fa-gas-pump text-[11px]" style="color: var(--gold);"></i>
+                  <span class="font-semibold uppercase tracking-wider text-[11px]">${car.fuel_type || 'Petrol'}</span>
+                </div>
+
+                <div class="flex items-center gap-2 text-gray-200 bg-white bg-opacity-5 px-3 py-1.5 rounded-xl border border-white border-opacity-10">
+                  <i class="fa-solid fa-gears text-[11px]" style="color: var(--gold);"></i>
+                  <span class="font-semibold uppercase tracking-wider text-[11px]">${car.transmission || 'Automatic'}</span>
+                </div>
+              </div>
+
+              <!-- Locked Bottom Pricing & Book Action -->
+              <div class="mt-auto w-full pt-4 border-t border-white border-opacity-10">
+                <div class="flex justify-between items-center w-full gap-3">
+                  <div>
+                    <p class="text-[10px] uppercase tracking-widest text-gray-400">Rate</p>
+                    <p class="font-syne text-2xl font-extrabold text-white leading-none mt-1">
+                      ₹${car.rent_per_hour}<span class="font-sans text-xs font-medium text-gray-400 ml-1">/ hr</span>
+                    </p>
+                  </div>
+
+                  <button onclick="initiateBooking('${car.id}', '${(car.name || '').replace(/'/g, "&apos;")}', '${car.rent_per_hour}', '${car.image_url}')" 
+                    class="btn-gold-cinema px-6 py-3 rounded-xl text-xs flex items-center gap-2 flex-shrink-0 cursor-pointer">
+                    Book <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                  </button>
+                </div>
+              </div>
+            </div>`;
+        });
+
+        if (window.applyFilters) window.applyFilters();
+
+        // Staggered GSAP Entrance for Loaded Cards
+        gsap.from("#luxuryCars .car-card", {
+          y: 35,
+          opacity: 0,
+          duration: 0.75,
+          stagger: 0.08,
+          ease: "power3.out"
+        });
+      }
+
+      loadDynamicCars();
+    });
+  </script>
 </body>
+
 </html>

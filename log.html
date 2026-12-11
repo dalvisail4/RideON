@@ -1,240 +1,673 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Login | RideON</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RideON — Concierge Access &amp; Member Login</title>
 
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Tailwind + Fonts + FA -->
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Syne:wght@600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+  <!-- GSAP & Supabase -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<style>
-body{
-background:#F7F7E8;
-font-family:'Lato',sans-serif;
-opacity:0;
-transition:.25s;
-}
+  <style>
+    :root {
+      --bg-void: #05070b;
+      --bg-surface: #0b0f17;
+      --bg-card: #101622;
+      --gold: #e2be53;
+      --gold-soft: #f7e6ad;
+      --gold-deep: #9c7a1c;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
 
-body.fonts-loaded{
-opacity:1;
-}
+    * {
+      box-sizing: border-box;
+    }
 
-.brandFont{
-font-family:'Cinzel',serif;
-}
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
 
-.btn-main{
-background:#114b72;
-color:white;
-padding:12px;
-border-radius:10px;
-font-weight:700;
-}
-</style>
+    .font-syne {
+      font-family: 'Syne', sans-serif;
+    }
+
+    .font-serif-lux {
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    /* ================= FILM GRAIN ================= */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* ================= LEFT CINEMA KEN BURNS STAGE ================= */
+    .cinema-bg-slide {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      opacity: 0;
+      transform: scale(1.12);
+      transition: opacity 1.8s ease-in-out, transform 9s ease-out;
+    }
+
+    .cinema-bg-slide.active {
+      opacity: 0.65;
+      transform: scale(1.02);
+    }
+
+    /* Animated Anamorphic Light Line */
+    .horizon-glow {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 24%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(226, 190, 83, 0.7), transparent);
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    /* ================= AUTH GLASS CARD ================= */
+    .auth-panel {
+      background: linear-gradient(180deg, rgba(19, 27, 43, 0.92) 0%, rgba(11, 15, 23, 0.96) 100%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 30px;
+      box-shadow: 0 35px 90px rgba(0, 0, 0, 0.85);
+    }
+
+    .cinema-field {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 500;
+      transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .cinema-field::placeholder {
+      color: #64748b;
+    }
+
+    .cinema-field:focus {
+      outline: none;
+      border-color: var(--gold);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 0 0 3px rgba(226, 190, 83, 0.16);
+    }
+
+    /* Role Toggle Pills */
+    .role-pill {
+      padding: 8px 22px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .role-pill.active {
+      background: linear-gradient(135deg, #f3d77c 0%, #d4af37 100%);
+      color: #05070b;
+      box-shadow: 0 6px 18px rgba(226, 190, 83, 0.35);
+    }
+
+    /* Login / Register Tabs */
+    .auth-tab {
+      position: relative;
+      padding-bottom: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #64748b;
+      transition: color 0.3s ease;
+      cursor: pointer;
+    }
+
+    .auth-tab:hover {
+      color: #e2e8f0;
+    }
+
+    .auth-tab.active {
+      color: var(--gold);
+    }
+
+    .auth-tab.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: var(--gold);
+      box-shadow: 0 0 10px rgba(226, 190, 83, 0.8);
+    }
+
+    /* Gold Cinema Button */
+    .btn-gold-cinema {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #f3d77c 0%, #d4af37 55%, #a17e1b 100%);
+      color: #05070b;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+    }
+
+    .btn-gold-cinema::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+      transform: skewX(-22deg);
+      transition: left 0.75s ease;
+    }
+
+    .btn-gold-cinema:hover::after {
+      left: 150%;
+    }
+
+    .btn-gold-cinema:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 36px rgba(226, 190, 83, 0.45);
+    }
+
+    /* Google Glass Button */
+    .btn-google-glass {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+      font-weight: 600;
+      font-size: 13px;
+      transition: all 0.3s ease;
+    }
+
+    .btn-google-glass:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(226, 190, 83, 0.45);
+      transform: translateY(-1px);
+    }
+
+    /* Toast */
+    #cinemaToast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      padding: 14px 22px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 13px;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 9999;
+      pointer-events: none;
+    }
+  </style>
 </head>
 
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen grid grid-cols-1 lg:grid-cols-12">
+  <div class="film-grain"></div>
 
-<!-- NAVBAR -->
-<header class="bg-white shadow px-6 py-4">
-<a href="javascript:void(0)" onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'" onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'" onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'" class="text-2xl brandFont font-bold">Ride<span class="text-gray-600">ON</span></a>
-</header>
+  <!-- ================= LEFT HALF: CINEMATIC SHOWROOM STAGE (6 COLS) ================= -->
+  <section class="hidden lg:flex lg:col-span-6 relative flex-col justify-between p-12 overflow-hidden border-r border-white border-opacity-10">
 
-<!-- LOGIN CARD -->
-<div class="flex-grow flex items-center justify-center p-6 bg-gradient-to-br from-[#f7f7e8] to-[#e6ecf2]">
+    <!-- Ken Burns Slideshow Layers -->
+    <div class="cinema-bg-slide active"
+      style="background-image: url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1800&q=85');">
+    </div>
+    <div class="cinema-bg-slide"
+      style="background-image: url('https://images.unsplash.com/photo-1544636331-e26879cd4d9b?auto=format&fit=crop&w=1800&q=85');">
+    </div>
 
-<div class="bg-white/80 backdrop-blur-lg w-full max-w-md p-8 rounded-3xl shadow-2xl">
+    <!-- Vignette Overlay -->
+    <div class="absolute inset-0"
+      style="background: linear-gradient(160deg, rgba(5,7,11,0.72) 0%, rgba(5,7,11,0.45) 45%, rgba(5,7,11,0.95) 100%);">
+    </div>
+    <div class="horizon-glow"></div>
 
-<h2 class="text-3xl brandFont text-center mb-2">Welcome to RideON</h2>
-<p class="text-center text-gray-600 mb-6">Login or create your account</p>
+    <!-- Top Brand Logo -->
+    <div class="relative z-10">
+      <a href="javascript:void(0)"
+        onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'"
+        class="inline-flex items-center gap-3 group">
+        <div class="w-10 h-10 rounded-full flex items-center justify-center border border-yellow-500 border-opacity-40 bg-black bg-opacity-40 backdrop-blur-md">
+          <i class="fa-solid fa-car-side text-sm" style="color: var(--gold);"></i>
+        </div>
+        <span class="text-2xl font-extrabold tracking-[0.16em] text-white font-syne">
+          RIDE<span style="color: var(--gold);">ON</span>
+        </span>
+      </a>
+    </div>
 
-<!-- ROLE -->
-<div class="flex justify-center mb-6">
-<div class="bg-gray-100 p-1 rounded-full flex gap-2">
-<button id="userModeBtn" class="px-5 py-2 rounded-full bg-[#114b72] text-white text-sm font-semibold">User</button>
-<button id="adminModeBtn" class="px-5 py-2 rounded-full text-gray-600 text-sm font-semibold">Admin</button>
-</div>
-</div>
+    <!-- Editorial Quote & Showcase Highlights -->
+    <div class="relative z-10 max-w-lg my-auto">
+      <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-yellow-500 border-opacity-30 bg-white bg-opacity-5 text-[10px] font-bold uppercase tracking-[0.26em] mb-6"
+        style="color: var(--gold-soft);">
+        <span class="w-1.5 h-1.5 rounded-full animate-ping" style="background: var(--gold);"></span>
+        Members-Only Concierge
+      </span>
 
-<!-- TABS -->
-<div class="flex justify-center gap-8 mb-6 text-sm font-semibold">
-<button id="tabLogin" class="border-b-2 border-[#114b72] pb-1">Login</button>
-<button id="tabRegister" class="text-gray-400 pb-1">Register</button>
-</div>
+      <h1 class="font-syne text-5xl font-extrabold text-white leading-[1.06] mb-5">
+        Your Key to <br>
+        <span class="italic font-serif-lux font-normal text-6xl" style="color: var(--gold);">Extraordinary</span> Drives.
+      </h1>
 
-<!-- LOGIN -->
-<div id="loginBox">
-<input id="loginEmail" type="email" placeholder="Email"
-class="w-full border p-3 rounded-lg mb-4 focus:ring-2 focus:ring-[#114b72] outline-none">
+      <p class="text-gray-300 text-base font-light leading-relaxed mb-8">
+        Access flagship executive sedans, whisper-quiet electric tourers, and live satellite vehicle tracking from a single private dashboard.
+      </p>
 
-<div class="relative mb-4">
-<input id="loginPass" type="password" placeholder="Password"
-class="w-full border p-3 rounded-lg pr-10 focus:ring-2 focus:ring-[#114b72] outline-none">
-<span onclick="togglePass('loginPass')" class="absolute right-3 top-3 cursor-pointer">👁</span>
-</div>
+      <div class="grid grid-cols-3 gap-4 pt-6 border-t border-white border-opacity-15 text-xs">
+        <div>
+          <p class="font-syne text-xl font-extrabold text-white">60m</p>
+          <p class="text-gray-400 uppercase tracking-wider text-[10px] mt-0.5">Doorstep Delivery</p>
+        </div>
+        <div>
+          <p class="font-syne text-xl font-extrabold text-white">24/7</p>
+          <p class="text-gray-400 uppercase tracking-wider text-[10px] mt-0.5">Live GPS Feed</p>
+        </div>
+        <div>
+          <p class="font-syne text-xl font-extrabold" style="color: var(--gold);">VIP</p>
+          <p class="text-gray-400 uppercase tracking-wider text-[10px] mt-0.5">Member Rates</p>
+        </div>
+      </div>
+    </div>
 
-<button onclick="loginUser()" class="w-full btn-main hover:bg-[#0d3d5c]">
-Login
-</button>
+    <!-- Bottom Caption -->
+    <div class="relative z-10 flex items-center justify-between text-xs text-gray-400">
+      <span>&copy; 2026 RideON Mobility</span>
+      <a href="home.html" class="hover:text-yellow-400 transition flex items-center gap-2">
+        <i class="fa-solid fa-arrow-left text-[10px]"></i> Return to Showroom
+      </a>
+    </div>
+  </section>
 
-<div class="flex items-center my-6">
-<hr class="flex-grow">
-<span class="px-3 text-gray-400 text-sm">OR</span>
-<hr class="flex-grow">
-</div>
+  <!-- ================= RIGHT HALF: GLASSMORPHIC ACCESS PORTAL (6 COLS) ================= -->
+  <section class="lg:col-span-6 flex flex-col items-center justify-center p-6 sm:p-12 relative"
+    style="background: radial-gradient(circle at 75% 20%, rgba(226,190,83,0.09) 0%, transparent 50%);">
 
-<button onclick="googleLogin()"
-class="w-full border flex items-center justify-center gap-3 p-3 rounded-lg hover:bg-gray-50">
-<img src="https://www.svgrepo.com/show/475656/google-color.svg" class="w-5">
-Continue with Google
-</button>
+    <!-- Mobile Top Bar -->
+    <div class="w-full max-w-md flex lg:hidden items-center justify-between mb-8">
+      <a href="home.html" class="font-syne text-xl font-extrabold tracking-[0.14em] text-white">
+        RIDE<span style="color: var(--gold);">ON</span>
+      </a>
+      <a href="home.html" class="text-xs text-gray-400 hover:text-yellow-400 transition">
+        &larr; Showroom
+      </a>
+    </div>
 
-</div>
+    <!-- AUTH CARD -->
+    <div class="auth-panel w-full max-w-md p-8 sm:p-10 auth-reveal">
 
-<!-- REGISTER -->
-<div id="registerBox" class="hidden">
-<input id="name" placeholder="Full Name"
-class="w-full border p-3 rounded-lg mb-3 focus:ring-2 focus:ring-[#114b72] outline-none">
+      <div class="text-center mb-7">
+        <h2 class="font-syne text-3xl font-extrabold text-white tracking-tight">
+          Welcome to <span style="color: var(--gold);">RideON</span>
+        </h2>
+        <p class="text-gray-400 text-sm font-light mt-1.5">
+          Sign in or register for private fleet access
+        </p>
+      </div>
 
-<input id="email" type="email" placeholder="Email"
-class="w-full border p-3 rounded-lg mb-3 focus:ring-2 focus:ring-[#114b72] outline-none">
+      <!-- ROLE SELECTOR PILL (USER / ADMIN) -->
+      <div class="flex justify-center mb-7">
+        <div class="p-1.5 rounded-full bg-white bg-opacity-5 border border-white border-opacity-10 flex items-center gap-1.5">
+          <button type="button" id="userModeBtn" class="role-pill active">
+            <i class="fa-regular fa-user mr-1.5"></i> Member
+          </button>
+          <button type="button" id="adminModeBtn" class="role-pill">
+            <i class="fa-solid fa-user-shield mr-1.5"></i> Admin
+          </button>
+        </div>
+      </div>
 
-<input id="password" type="password" placeholder="Password"
-class="w-full border p-3 rounded-lg mb-4 focus:ring-2 focus:ring-[#114b72] outline-none">
+      <!-- LOGIN / REGISTER TABS -->
+      <div class="flex justify-center gap-10 mb-8 border-b border-white border-opacity-10">
+        <button type="button" id="tabLogin" class="auth-tab active">Sign In</button>
+        <button type="button" id="tabRegister" class="auth-tab">Create Account</button>
+      </div>
 
-<button onclick="registerUser()" class="w-full btn-main hover:bg-[#0d3d5c]">
-Create Account
-</button>
-</div>
+      <!-- LOGIN FORM BOX (PRESERVED IDs) -->
+      <div id="loginBox" class="space-y-4">
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 mb-1.5">
+            Email Address
+          </label>
+          <div class="relative">
+            <i class="fa-regular fa-envelope absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm"></i>
+            <input id="loginEmail" type="email" placeholder="you@example.com"
+              class="cinema-field p-3.5 pl-11">
+          </div>
+        </div>
 
-</div>
-</div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 mb-1.5">
+            Password
+          </label>
+          <div class="relative">
+            <i class="fa-solid fa-lock absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm"></i>
+            <input id="loginPass" type="password" placeholder="••••••••"
+              class="cinema-field p-3.5 pl-11 pr-11">
+            <button type="button" onclick="togglePass('loginPass', this)"
+              class="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-yellow-400 transition">
+              <i class="fa-regular fa-eye text-sm"></i>
+            </button>
+          </div>
+        </div>
 
-<script>
-document.fonts.ready.then(()=>document.body.classList.add("fonts-loaded"))
+        <div class="pt-2">
+          <button type="button" id="loginSubmitBtn" onclick="loginUser()"
+            class="btn-gold-cinema w-full py-4 rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer">
+            <span>Sign In to Showroom</span>
+            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+          </button>
+        </div>
 
-const supabaseClient = supabase.createClient(
-"https://ecuvhnvpajodymdibuwt.supabase.co",
-"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjdXZobnZwYWpvZHltZGlidXd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk5MjA0ODcsImV4cCI6MjA4NTQ5NjQ4N30.qJclkXxnYjPu7vSZD4MGyJch6n4pCjcd9HiD8hdM31g"
-)
+        <div class="flex items-center my-5">
+          <div class="flex-grow h-px bg-white bg-opacity-10"></div>
+          <span class="px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-gray-500">Or Continue With</span>
+          <div class="flex-grow h-px bg-white bg-opacity-10"></div>
+        </div>
 
-let loginMode="user"
+        <button type="button" onclick="googleLogin()"
+          class="btn-google-glass w-full flex items-center justify-center gap-3 py-3.5 px-4 rounded-xl cursor-pointer">
+          <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" class="w-5 h-5">
+          <span>Continue with Google</span>
+        </button>
+      </div>
 
-/* ROLE SWITCH */
-userModeBtn.onclick=()=>{
-loginMode="user"
-userModeBtn.classList.add("bg-[#114b72]","text-white")
-adminModeBtn.classList.remove("bg-[#114b72]","text-white")
-}
+      <!-- REGISTER FORM BOX (PRESERVED IDs) -->
+      <div id="registerBox" class="hidden space-y-4">
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 mb-1.5">
+            Full Legal Name
+          </label>
+          <div class="relative">
+            <i class="fa-regular fa-user absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm"></i>
+            <input id="name" type="text" placeholder="e.g. Sail Dalvi"
+              class="cinema-field p-3.5 pl-11">
+          </div>
+        </div>
 
-adminModeBtn.onclick=()=>{
-loginMode="admin"
-adminModeBtn.classList.add("bg-[#114b72]","text-white")
-userModeBtn.classList.remove("bg-[#114b72]","text-white")
-}
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 mb-1.5">
+            Email Address
+          </label>
+          <div class="relative">
+            <i class="fa-regular fa-envelope absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm"></i>
+            <input id="email" type="email" placeholder="you@example.com"
+              class="cinema-field p-3.5 pl-11">
+          </div>
+        </div>
 
-/* TAB SWITCH */
-tabLogin.onclick=()=>{
-loginBox.classList.remove("hidden")
-registerBox.classList.add("hidden")
-tabLogin.classList.add("border-b-2","border-[#114b72]")
-tabRegister.classList.remove("border-b-2")
-}
+        <div>
+          <label class="block text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 mb-1.5">
+            Create Password
+          </label>
+          <div class="relative">
+            <i class="fa-solid fa-lock absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500 text-sm"></i>
+            <input id="password" type="password" placeholder="Minimum 6 characters"
+              class="cinema-field p-3.5 pl-11 pr-11">
+            <button type="button" onclick="togglePass('password', this)"
+              class="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-yellow-400 transition">
+              <i class="fa-regular fa-eye text-sm"></i>
+            </button>
+          </div>
+        </div>
 
-tabRegister.onclick=()=>{
-loginBox.classList.add("hidden")
-registerBox.classList.remove("hidden")
-tabRegister.classList.add("border-b-2","border-[#114b72]")
-tabLogin.classList.remove("border-b-2")
-}
+        <div class="pt-2">
+          <button type="button" id="registerSubmitBtn" onclick="registerUser()"
+            class="btn-gold-cinema w-full py-4 rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer">
+            <span>Create Member Account</span>
+            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+          </button>
+        </div>
+      </div>
 
-/* PASSWORD TOGGLE */
-function togglePass(id){
-const f=document.getElementById(id)
-f.type=f.type==="password"?"text":"password"
-}
+    </div>
+  </section>
 
-/* REGISTER */
-async function registerUser(){
+  <!-- Toast Notification -->
+  <div id="cinemaToast"></div>
 
-const name=document.getElementById("name").value.trim()
-const email=document.getElementById("email").value.trim()
-const password=document.getElementById("password").value.trim()
+  <script>
+    // GSAP Entrance Animation
+    gsap.from(".auth-reveal", {
+      y: 28,
+      opacity: 0,
+      duration: 0.85,
+      ease: "power3.out"
+    });
 
-if(!name||!email||!password){
-alert("Fill all fields")
-return
-}
-
-if(password.length<6){
-alert("Password must be at least 6 characters")
-return
-}
-
-const {error}=await supabaseClient.auth.signUp({
-email,
-password,
-options:{data:{name,role:loginMode}}
-})
-
-if(error){alert(error.message);return}
-
-// Mirror the new user to the public.users table so Admins can see them!
-if (data && data.user) {
-    const { error: insertError } = await supabaseClient.from("users").insert([{
-        id: data.user.id,
-        name: name,
-        email: email,
-        role: loginMode
-    }]);
-    
-    if(insertError) {
-        console.error("Mirror to public.users failed: ", insertError);
-        alert("Registration succeeded (Auth), but failed to sync to Admin dashboard (SQL table). Please double check your public.users table RLS policies.");
-        return;
+    // Ambient Background Slideshow on Left Stage
+    const bgSlides = document.querySelectorAll(".cinema-bg-slide");
+    let bgIdx = 0;
+    if (bgSlides.length > 1) {
+      setInterval(() => {
+        bgSlides[bgIdx].classList.remove("active");
+        bgIdx = (bgIdx + 1) % bgSlides.length;
+        bgSlides[bgIdx].classList.add("active");
+      }, 6500);
     }
-}
 
-alert("Registration successful! They will now appear on the Admin Dashboard.")
-}
+    // Toast Helper
+    function showToast(message, isError = false) {
+      const toast = document.getElementById("cinemaToast");
+      if (!toast) return;
+      toast.textContent = message;
+      toast.style.backgroundColor = isError ? "#dc2626" : "#e2be53";
+      toast.style.color = isError ? "#ffffff" : "#05070b";
+      toast.style.opacity = "1";
+      toast.style.transform = "translateY(0)";
 
-/* LOGIN */
-async function loginUser(){
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(20px)";
+      }, 3400);
+    }
 
-const email=document.getElementById("loginEmail").value.trim()
-const password=document.getElementById("loginPass").value.trim()
+    // Supabase Client
+    const supabaseClient = supabase.createClient(
+      "https://ecuvhnvpajodymdibuwt.supabase.co",
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjdXZobnZwYWpvZHltZGlidXd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk5MjA0ODcsImV4cCI6MjA4NTQ5NjQ4N30.qJclkXxnYjPu7vSZD4MGyJch6n4pCjcd9HiD8hdM31g"
+    );
 
-const {data,error}=await supabaseClient.auth.signInWithPassword({
-email,password
-})
+    let loginMode = "user";
 
-if(error){alert(error.message);return}
+    const userModeBtn = document.getElementById("userModeBtn");
+    const adminModeBtn = document.getElementById("adminModeBtn");
+    const tabLogin = document.getElementById("tabLogin");
+    const tabRegister = document.getElementById("tabRegister");
+    const loginBox = document.getElementById("loginBox");
+    const registerBox = document.getElementById("registerBox");
 
-const role=data.user.user_metadata.role||"user"
-localStorage.setItem('userRole', role)
+    /* ROLE SWITCH */
+    userModeBtn.onclick = () => {
+      loginMode = "user";
+      userModeBtn.classList.add("active");
+      adminModeBtn.classList.remove("active");
+    };
 
-if(role==="admin"){
-window.location.href="admin-home.html"
-}else{
-window.location.href="home.html"
-}
-}
+    adminModeBtn.onclick = () => {
+      loginMode = "admin";
+      adminModeBtn.classList.add("active");
+      userModeBtn.classList.remove("active");
+    };
 
-/* GOOGLE LOGIN */
-async function googleLogin(){
-const {error}=await supabaseClient.auth.signInWithOAuth({
-provider:"google",
-options:{redirectTo:window.location.origin+"/home.html"}
-})
-if(error) alert(error.message)
-}
+    /* TAB SWITCH */
+    tabLogin.onclick = () => {
+      loginBox.classList.remove("hidden");
+      registerBox.classList.add("hidden");
+      tabLogin.classList.add("active");
+      tabRegister.classList.remove("active");
+      gsap.fromTo(loginBox, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.35 });
+    };
 
-</script>
+    tabRegister.onclick = () => {
+      loginBox.classList.add("hidden");
+      registerBox.classList.remove("hidden");
+      tabRegister.classList.add("active");
+      tabLogin.classList.remove("active");
+      gsap.fromTo(registerBox, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.35 });
+    };
+
+    /* PASSWORD TOGGLE */
+    function togglePass(id, btn) {
+      const f = document.getElementById(id);
+      const isPass = f.type === "password";
+      f.type = isPass ? "text" : "password";
+      if (btn) {
+        const icon = btn.querySelector("i");
+        if (icon) {
+          icon.className = isPass ? "fa-regular fa-eye-slash text-sm" : "fa-regular fa-eye text-sm";
+        }
+      }
+    }
+
+    /* REGISTER */
+    async function registerUser() {
+      const name = document.getElementById("name").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      if (!name || !email || !password) {
+        showToast("Please fill in all fields.", true);
+        return;
+      }
+
+      if (password.length < 6) {
+        showToast("Password must be at least 6 characters.", true);
+        return;
+      }
+
+      const btn = document.getElementById("registerSubmitBtn");
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Creating Account...`;
+
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: { data: { name, role: loginMode } }
+      });
+
+      if (error) {
+        showToast(error.message, true);
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+        return;
+      }
+
+      // Mirror the new user to public.users so Admins can see them
+      if (data && data.user) {
+        const { error: insertError } = await supabaseClient.from("users").insert([{
+          id: data.user.id,
+          name: name,
+          email: email,
+          role: loginMode
+        }]);
+
+        if (insertError) {
+          console.error("Mirror to public.users failed:", insertError);
+          showToast("Account created, but Admin sync failed. Check RLS policies.", true);
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+          return;
+        }
+      }
+
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+      showToast("Registration successful! You can now sign in.");
+      tabLogin.click();
+    }
+
+    /* LOGIN */
+    async function loginUser() {
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPass").value.trim();
+
+      if (!email || !password) {
+        showToast("Please enter both email and password.", true);
+        return;
+      }
+
+      const btn = document.getElementById("loginSubmitBtn");
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Authenticating...`;
+
+      const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) {
+        showToast(error.message, true);
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+        return;
+      }
+
+      const role = data.user.user_metadata?.role || loginMode || "user";
+      localStorage.setItem("userRole", role);
+      sessionStorage.setItem("role", role);
+
+      showToast("Welcome back! Entering showroom...");
+
+      setTimeout(() => {
+        if (role === "admin") {
+          window.location.href = "admin-home.html";
+        } else {
+          window.location.href = "home.html";
+        }
+      }, 700);
+    }
+
+    /* GOOGLE LOGIN */
+    async function googleLogin() {
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin + "/home.html" }
+      });
+      if (error) showToast(error.message, true);
+    }
+  </script>
 
 </body>
+
 </html>

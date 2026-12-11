@@ -4,319 +4,433 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Luxury Car Rentals â€” White & Gold</title>
+  <title>RideON — Cinema-Grade Mobility & Car Rentals</title>
 
-  <!-- Tailwind + Fonts + FA -->
+  <!-- Tailwind + Fonts + FA + Leaflet -->
   <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Lato:wght@300;400&display=swap"
-    rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Syne:wght@600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
 
+  <!-- GSAP + ScrollTrigger + Lenis Inertial Smooth Scroll -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
+
   <style>
     :root {
-      --bg: #b2bd14cf;
-      --gold: #c6c899;
-      --muted: #293918;
-      --card: #dddfae;
-      --contrast: #33450d;
+      --bg-void: #05070b;
+      --bg-surface: #0b0f17;
+      --bg-card: #111724;
+      --gold: #e2be53;
+      --gold-soft: #f7e6ad;
+      --gold-deep: #9c7a1c;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
     }
 
-    html,
-    body {
-      height: 100%;
+    * {
+      box-sizing: border-box;
+    }
+
+    html.lenis,
+    html.lenis body {
+      height: auto;
+    }
+
+    .lenis.lenis-smooth {
+      scroll-behavior: auto !important;
     }
 
     body {
-      font-family: 'Lato', sans-serif;
-      background: var(--bg);
-      color: var(--contrast);
       margin: 0;
+      padding: 0;
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
       overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* headings */
-    h1,
-    h2,
-    h3 {
-      font-family: 'Cinzel', serif;
+    .font-syne {
+      font-family: 'Syne', sans-serif;
     }
 
-    /* buttons */
-    .gold-btn {
-      background: var(--gold);
-      color: #000;
-      font-weight: 600;
+    .font-serif-lux {
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    /* ================= CUSTOM CURSOR GLOW ================= */
+    #cursorGlow {
+      position: fixed;
+      width: 420px;
+      height: 420px;
       border-radius: 9999px;
-      padding: 10px 22px;
-      transition: 0.3s;
+      background: radial-gradient(circle, rgba(226, 190, 83, 0.11) 0%, transparent 68%);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 5;
+      transition: opacity 0.4s ease;
     }
 
-    .gold-btn:hover {
-      background: #406008;
-      transform: translateY(-2px);
+    /* ================= FILM GRAIN & SCROLL LINE ================= */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
     }
 
-    /* links */
-    a,
-    nav a {
-      color: var(--contrast);
+    #scrollProgress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold-deep), var(--gold), #fff5d6);
+      box-shadow: 0 0 16px rgba(226, 190, 83, 0.9);
+      z-index: 110;
     }
 
-    /* focus */
-    input:focus,
-    button:focus {
-      outline: none;
-      box-shadow: 0 0 0 2px rgba(17, 75, 114, 0.3);
-    }
-
-    .muted {
-      color: var(--muted);
-    }
-
-    .card-bg {
-      background: var(--card);
-    }
-
-    nav {
-      backdrop-filter: blur(6px);
-    }
-
-    /* ================= HERO ANIMATIONS ================= */
-
-    @keyframes fadeSlideLeft {
-      0% {
-        opacity: 0;
-        transform: translateX(-80px);
-      }
-
-      100% {
-        opacity: 1;
-        transform: translateX(0);
-      }
-    }
-
-    @keyframes slideInRight {
-      0% {
-        opacity: 0;
-        transform: translateX(120px);
-      }
-
-      100% {
-        opacity: 1;
-        transform: translateX(0);
-      }
-    }
-
-    .anim-left {
-      animation: fadeSlideLeft 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-    }
-
-    .anim-right {
-      opacity: 0;
-      animation: slideInRight 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-      animation-delay: 0.5s;
-    }
-
-    /* ================= HERO CAR PREMIUM SIZE ================= */
-
-    .hero-car-wrapper {
-      position: relative;
-      width: 100%;
+    /* ================= CINEMA SHUTTER PRELOADER ================= */
+    #cinematicLoader {
+      position: fixed;
+      inset: 0;
+      background: #030407;
+      z-index: 9999;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      overflow: visible;
     }
 
-    .hero-car-img {
-      width: 300%;
-      max-width: none;
-      height: auto;
-      object-fit: contain;
-
-      transform: scale(1.5);
-      transition: transform 0.7s ease;
-
-      margin-left: -260px;
-      margin-top: -70px;
-
-      filter: drop-shadow(0 40px 80px rgba(0, 0, 0, 0.5));
+    .shutter-line {
+      width: 0%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin-top: 18px;
     }
 
-    .hero-car-img:hover {
-      transform: scale(1.6);
+    /* ================= FLOATING PILL NAVBAR ================= */
+    .nav-shell {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 1280px;
+      z-index: 60;
+      background: rgba(11, 15, 23, 0.65);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 9999px;
+      padding: 12px 26px;
+      transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* ================= OFFERS CARD HOVER ================= */
-
-    .offer-card img {
-      transition: transform 0.6s ease;
+    .nav-shell.scrolled {
+      top: 10px;
+      background: rgba(5, 7, 11, 0.92);
+      border-color: rgba(226, 190, 83, 0.25);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
     }
 
-    .offer-card:hover img {
+    .nav-item {
+      color: rgba(248, 250, 252, 0.72);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      transition: color 0.3s ease;
+    }
+
+    .nav-item:hover {
+      color: var(--gold);
+    }
+
+    /* ================= FULL-BLEED CINEMATIC HERO ================= */
+    .hero-bg-layer {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      opacity: 0;
+      transform: scale(1.14);
+      transition: opacity 2s cubic-bezier(0.22, 1, 0.36, 1), transform 10s ease-out;
+      will-change: transform, opacity;
+    }
+
+    .hero-bg-layer.active {
+      opacity: 0.62;
+      transform: scale(1.02);
+    }
+
+    /* Animated Anamorphic Lens Flare & Horizon Beam */
+    .anamorphic-beam {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      transform: translate(-50%, -50%);
+      width: 92vw;
+      height: 2px;
+      background: linear-gradient(90deg, transparent 0%, rgba(226, 190, 83, 0.15) 25%, rgba(255, 244, 204, 0.85) 50%, rgba(226, 190, 83, 0.15) 75%, transparent 100%);
+      filter: blur(1px);
+      opacity: 0.55;
+      animation: beamPulse 5s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    @keyframes beamPulse {
+      0% { opacity: 0.3; transform: translate(-50%, -50%) scaleX(0.88); }
+      100% { opacity: 0.75; transform: translate(-50%, -50%) scaleX(1.05); }
+    }
+
+    /* Glass Command Dock */
+    .command-dock {
+      background: rgba(11, 15, 23, 0.72);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(226, 190, 83, 0.22);
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.75);
+    }
+
+    .btn-gold-cinema {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #f3d77c 0%, #d4af37 55%, #a17e1b 100%);
+      color: #05070b;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+    }
+
+    .btn-gold-cinema::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+      transform: skewX(-22deg);
+      transition: left 0.75s ease;
+    }
+
+    .btn-gold-cinema:hover::after {
+      left: 150%;
+    }
+
+    .btn-gold-cinema:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 36px rgba(226, 190, 83, 0.45);
+    }
+
+    /* ================= BENTO FLEET & DARK GLASS CARDS ================= */
+    .bento-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 28px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: var(--bg-card);
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.4s ease, box-shadow 0.6s ease;
+    }
+
+    .bento-card:hover {
+      transform: translateY(-8px);
+      border-color: rgba(226, 190, 83, 0.45);
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.7);
+    }
+
+    .bento-card img {
+      transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bento-card:hover img {
       transform: scale(1.08);
     }
 
-    /* ================= FLEET SLIDER ================= */
-
-    #fleetSlider {
-      will-change: transform;
+    /* ================= KINETIC SCROLL TYPOGRAPHY ================= */
+    .kinetic-text {
+      font-size: clamp(3rem, 7vw, 6.5rem);
+      font-weight: 800;
+      line-height: 1;
+      white-space: nowrap;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(255, 255, 255, 0.14);
+      user-select: none;
     }
 
-    /* ================= FOOTER ICON HOVER ================= */
-
-    footer a i {
-      transition: 0.3s;
+    .kinetic-text span {
+      color: rgba(226, 190, 83, 0.24);
+      -webkit-text-stroke: 0px;
     }
 
-    footer a:hover i {
-      transform: translateY(-4px) scale(1.1);
+    /* Masked Reveal */
+    .mask-line {
+      overflow: hidden;
+      display: block;
     }
 
-    /* ================= RESPONSIVE ================= */
-
-    @media (max-width: 1200px) {
-      .hero-car-img {
-        width: 240%;
-        margin-left: -140px;
-        margin-top: -40px;
-        transform: scale(1.3);
-      }
+    .mask-line > span {
+      display: block;
     }
 
-    @media (max-width: 900px) {
-      .hero-car-img {
-        width: 190%;
-        margin-left: -60px;
-        margin-top: 10px;
-        transform: scale(1.15);
-      }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
     }
 
-    @media (max-width: 640px) {
-      .hero-car-img {
-        width: 150%;
-        margin-left: 0;
-        margin-top: 30px;
-        transform: scale(1.05);
-      }
+    ::-webkit-scrollbar-track {
+      background: #05070b;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #232d42;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--gold);
     }
   </style>
 </head>
 
 <body>
+  <!-- AMBIENT CURSOR SPOTLIGHT & FILM GRAIN -->
+  <div id="cursorGlow"></div>
+  <div class="film-grain"></div>
+  <div id="scrollProgress"></div>
 
-  <!-- NAV -->
-  <nav class="fixed top-0 left-0 w-full z-50 bg-white shadow-md border-b">
-    <div class="w-full grid grid-cols-3 items-center px-4 py-4">
-      <!-- LEFT: LOGO -->
-      <div class="flex justify-start">
-        <a href="javascript:void(0)"
-          onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'">
-          <div class="text-2xl font-bold" style="font-family:'Cinzel'">
-            Ride<span class="text-gray-600">ON</span>
-          </div>
+  <!-- ================= CINEMA SHUTTER LOADER ================= -->
+  <div id="cinematicLoader">
+    <p class="text-[11px] uppercase tracking-[0.45em] text-gray-400 mb-3">A Film-Grade Driving Experience</p>
+    <div class="text-4xl md:text-5xl font-extrabold tracking-[0.22em] text-white font-syne">
+      RIDE<span style="color: var(--gold);">ON</span>
+    </div>
+    <div id="shutterLine" class="shutter-line max-w-xs"></div>
+  </div>
+
+  <!-- ================= FLOATING PILL NAVBAR ================= -->
+  <nav id="mainNav" class="nav-shell flex items-center justify-between">
+    <!-- LOGO -->
+    <a href="javascript:void(0)"
+      onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'"
+      class="flex items-center gap-3 group">
+      <div class="w-9 h-9 rounded-full flex items-center justify-center border border-yellow-500 border-opacity-40 bg-yellow-500 bg-opacity-10 group-hover:scale-105 transition">
+        <i class="fa-solid fa-car-side text-sm" style="color: var(--gold);"></i>
+      </div>
+      <span class="text-xl font-extrabold tracking-[0.14em] text-white font-syne">
+        RIDE<span style="color: var(--gold);">ON</span>
+      </span>
+    </a>
+
+    <!-- LINKS -->
+    <div class="hidden md:flex items-center gap-9">
+      <a href="#home" class="nav-item">Home</a>
+      <a href="#fleet" class="nav-item">Fleet</a>
+      <a href="#offers" class="nav-item">Privileges</a>
+      <a href="#experience" class="nav-item">Experience</a>
+      <a href="#about" class="nav-item">Concierge</a>
+    </div>
+
+    <!-- AUTH / USER DROPDOWN -->
+    <div class="flex items-center gap-3">
+      <div id="userBookings"></div>
+
+      <div id="loginArea">
+        <a href="log.html"
+          class="btn-gold-cinema px-5 py-2.5 rounded-full text-xs inline-flex items-center gap-2">
+          <span id="navUserName">Sign In</span>
+          <i class="fa-solid fa-arrow-right text-[10px]"></i>
         </a>
       </div>
 
-      <!-- CENTER: MENU -->
-      <div class="flex justify-center">
-        <ul class="hidden md:flex items-center space-x-8 text-lg">
-          <li><a href="#home" class="hover:text-gray-700">Home</a></li>
-          <li><a href="#fleet" class="hover:text-gray-700">Our Fleet</a></li>
-          <li><a href="#about" class="hover:text-gray-700">About</a></li>
-        </ul>
-      </div>
+      <!-- USER DROPDOWN -->
+      <div class="relative hidden" id="userArea">
+        <button id="userBtn"
+          class="flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white bg-opacity-10 hover:bg-opacity-15 border border-white border-opacity-15 text-white text-xs font-semibold transition">
+          <span class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold text-black"
+            style="background: var(--gold);">
+            <i class="fa-solid fa-user"></i>
+          </span>
+          <span id="usernameText" class="hidden sm:inline">Account</span>
+          <i class="fas fa-chevron-down text-[10px] opacity-70"></i>
+        </button>
 
-      <!-- RIGHT: USER / LOGIN -->
-      <div class="flex justify-end items-center gap-4">
-
-        <div id="userBookings"></div>
-
-        <!-- LOGIN BUTTON -->
-        <div id="loginArea">
-          <a href="log.html" class="font-semibold text-gray-700 hover:text-black">
-            <span id="navUserName">Login</span>
+        <div id="userDropdown"
+          class="hidden absolute right-0 mt-3 w-56 rounded-2xl shadow-2xl border border-white border-opacity-10 overflow-hidden z-50 text-white"
+          style="background: #0e1420;">
+          <p id="dropdownName" class="px-4 py-3.5 font-bold text-xs uppercase tracking-wider border-b border-white border-opacity-10"
+            style="color: var(--gold);">
+            Hello, User
+          </p>
+          <a href="profile.html" id="profileLink"
+            class="flex items-center gap-3 px-4 py-3 text-sm text-gray-200 hover:bg-white hover:bg-opacity-5 transition">
+            <i class="fa-regular fa-id-badge text-gray-400"></i> My Profile
           </a>
-        </div>
-
-        <!-- KEEP your userArea + adminArea dropdowns here -->
-        <div class="relative hidden" id="userArea">
-          <button id="userBtn" class="flex items-center gap-2 text-gray-700 hover:text-black font-semibold">
-
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
-              stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M5.121 17.804A4 4 0 019 16h6a4 4 0 013.879 1.804M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-
-            <span id="usernameText" class="hidden md:inline">Account</span>
-            <i class="fas fa-chevron-down text-xs"></i>
+          <a href="track.html"
+            class="flex items-center gap-3 px-4 py-3 text-sm text-gray-200 hover:bg-white hover:bg-opacity-5 transition">
+            <i class="fa-solid fa-location-crosshairs text-gray-400"></i> Live Telemetry
+          </a>
+          <button onclick="logoutUser()"
+            class="w-full flex items-center gap-3 text-left px-4 py-3 text-sm text-red-400 hover:bg-red-500 hover:bg-opacity-10 border-t border-white border-opacity-10 transition">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
           </button>
-
-          <div id="userDropdown" class="hidden absolute right-0 mt-3 w-56 bg-white rounded-xl shadow-lg border z-50">
-
-            <p id="dropdownName" class="px-4 py-3 font-semibold border-b">
-              Hello, User
-            </p>
-
-            <a href="profile.html" id="profileLink" class="block px-4 py-2 hover:bg-gray-100">
-              My Profile
-            </a>
-
-            <button onclick="logoutUser()" class="w-full text-left px-4 py-2 text-red-600 hover:bg-red-50">
-              Logout
-            </button>
-          </div>
-        </div>
-
-        <!-- ADMIN DROPDOWN -->
-        <div class="relative hidden" id="adminArea">
-
-          <button id="adminBtn" class="flex items-center gap-2 text-gray-700 hover:text-black font-semibold">
-
-            <i class="fas fa-user-shield"></i>
-            <span class="hidden md:inline">Admin</span>
-            <i class="fas fa-chevron-down text-xs"></i>
-          </button>
-
-          <div id="adminDropdown" class="hidden absolute right-0 mt-3 w-56 bg-white rounded-xl shadow-lg border z-50">
-
-            <a href="admin-dashboard.html" class="block px-4 py-2 hover:bg-gray-100">
-              Dashboard
-            </a>
-
-            <a href="admin-users.html" class="block px-4 py-2 hover:bg-gray-100">
-              User Management
-            </a>
-
-            <a href="admin-booking.html" class="block px-4 py-2 hover:bg-gray-100">
-              Booking Management
-            </a>
-
-            <button onclick="adminLogout()" class="w-full text-left px-4 py-2 text-red-600 hover:bg-red-50">
-              Logout
-            </button>
-          </div>
         </div>
       </div>
-    </div>
-    </div>
+
+      <!-- ADMIN DROPDOWN -->
+      <div class="relative hidden" id="adminArea">
+        <button id="adminBtn"
+          class="flex items-center gap-2 px-4 py-2 rounded-full bg-yellow-500 bg-opacity-20 border border-yellow-400 border-opacity-40 text-yellow-300 font-semibold text-xs transition">
+          <i class="fas fa-user-shield"></i>
+          <span class="hidden md:inline">Admin</span>
+          <i class="fas fa-chevron-down text-[10px]"></i>
+        </button>
+
+        <div id="adminDropdown"
+          class="hidden absolute right-0 mt-3 w-56 rounded-2xl shadow-2xl border border-white border-opacity-10 overflow-hidden z-50 text-white"
+          style="background: #0e1420;">
+          <a href="admin-dashboard.html" class="block px-4 py-3 text-sm text-gray-200 hover:bg-white hover:bg-opacity-5">
+            Dashboard
+          </a>
+          <a href="admin-users.html" class="block px-4 py-3 text-sm text-gray-200 hover:bg-white hover:bg-opacity-5">
+            User Management
+          </a>
+          <a href="admin-booking.html" class="block px-4 py-3 text-sm text-gray-200 hover:bg-white hover:bg-opacity-5">
+            Booking Management
+          </a>
+          <button onclick="adminLogout()"
+            class="w-full text-left px-4 py-3 text-sm text-red-400 hover:bg-red-500 hover:bg-opacity-10 border-t border-white border-opacity-10">
+            Logout
+          </button>
+        </div>
+      </div>
     </div>
   </nav>
-  <!-- LIVE TRACKING MAP SECTION â€” Small & Top -->
+
+  <!-- ================= LIVE TRACKING MAP WIDGET (PRESERVED) ================= -->
   <section id="trackingSection" style="
            display:none;
-           position:absolute;
-           top:90px;
-           right:40px;
-           z-index:50;
-           width:260px;
+           position:fixed;
+           top:92px;
+           right:28px;
+           z-index:60;
+           width:270px;
+           background: rgba(5, 7, 11, 0.94);
+           backdrop-filter: blur(16px);
+           border: 1px solid rgba(226, 190, 83, 0.45);
+           border-radius: 18px;
+           padding: 12px;
+           box-shadow: 0 24px 50px rgba(0,0,0,0.65);
            text-align:center;
          ">
-
-    <!-- Close Tracking Map -->
     <button id="closeTracking" style="
             position:absolute;
             top:-10px;
@@ -324,258 +438,689 @@
             background:#dc2626;
             color:white;
             border:none;
-            width:26px;
-            height:26px;
+            width:28px;
+            height:28px;
             border-radius:50%;
             font-weight:bold;
             cursor:pointer;
-            box-shadow:0 2px 6px rgba(0,0,0,0.3);
           ">
-      Ã—
+      &times;
     </button>
 
-    <p style="font-size:15px; margin-bottom:6px;">
-      Your car is currently moving.
+    <p class="text-[11px] font-bold tracking-widest uppercase mb-2 flex items-center justify-center gap-2 text-white">
+      <span class="w-2 h-2 rounded-full bg-green-400 animate-ping"></span>
+      Live Vehicle GPS
     </p>
 
-    <div id="homeMap" style="
-         height:200px;
-         width:260px;
-         border-radius:12px;
-         overflow:hidden;
-         border:2px solid #ccc;
-         box-shadow:0 4px 12px rgba(0,0,0,0.15);
-       ">
+    <div id="homeMap" style="height:190px; width:100%; border-radius:12px; overflow:hidden;"></div>
+  </section>
+
+  <!-- ================= ACT I: WIDESCREEN EDITORIAL HERO (NO FLOATING BMW) ================= -->
+  <section id="home" class="relative min-h-screen flex flex-col justify-between pt-36 pb-12 px-6 md:px-12 overflow-hidden">
+
+    <!-- Full-Bleed Scenic Automotive Cinema Slideshow -->
+    <div id="heroParallaxBg" class="absolute inset-0 pointer-events-none">
+      <div class="hero-bg-layer active"
+        style="background-image: url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=2200&q=85');">
+      </div>
+      <div class="hero-bg-layer"
+        style="background-image: url('https://images.unsplash.com/photo-1544636331-e26879cd4d9b?auto=format&fit=crop&w=2200&q=85');">
+      </div>
+      <div class="hero-bg-layer"
+        style="background-image: url('https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=2200&q=85');">
+      </div>
     </div>
 
-  </section>
-  <!-- HERO SPLIT LAYOUT WITH RESTORED GLOSSY BACKGROUND -->
-  <section id="home"
-    class="relative flex flex-col md:flex-row items-center justify-between min-h-screen pt-20 overflow-hidden"
-    style="background-image:url('https://images.unsplash.com/photo-1605559424843-3a477d8e5f2b?auto=format&fit=crop&w=2000&q=80'); background-size:cover; background-position:center;">
+    <!-- Deep Cinema Vignette & Anamorphic Horizon Line -->
+    <div class="absolute inset-0 pointer-events-none"
+      style="background: radial-gradient(circle at 50% 35%, rgba(5, 7, 11, 0.35) 0%, rgba(5, 7, 11, 0.88) 70%, #05070b 100%);">
+    </div>
+    <div class="anamorphic-beam"></div>
 
-    <!-- RESTORED GLOSSY OVERLAY -->
-    <div class="absolute inset-0"
-      style="background:linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255,255,255,0.95)); z-index:0;"></div>
+    <!-- CENTERPIECE EDITORIAL HEADLINE -->
+    <div class="relative z-10 max-w-6xl mx-auto text-center my-auto pt-6">
+      <div class="hero-fade inline-flex items-center gap-3 px-5 py-2 rounded-full border border-white border-opacity-15 bg-white bg-opacity-5 backdrop-blur-md mb-8">
+        <span class="w-2 h-2 rounded-full animate-ping" style="background: var(--gold);"></span>
+        <span class="text-[11px] font-bold uppercase tracking-[0.3em]" style="color: var(--gold-soft);">
+          2026 Collection &bull; Chauffeur &amp; Self-Drive
+        </span>
+      </div>
 
-    <!-- LEFT TEXT -->
-    <div class="w-full md:w-1/2 flex flex-col justify-center px-10 md:px-20 py-20 z-10 anim-left">
-      <h1 class="text-5xl md:text-7xl font-extrabold mb-6 leading-tight drop-shadow-sm"
-        style="color:var(--contrast); font-family: 'Cinzel', serif;">
-        Turn Heads.<br>Drive Legends.
+      <h1 class="font-syne text-5xl sm:text-7xl lg:text-[92px] font-extrabold tracking-tight text-white leading-[0.98] mb-6">
+        <span class="mask-line"><span class="hero-title-line">BEYOND</span></span>
+        <span class="mask-line">
+          <span class="hero-title-line italic font-serif-lux font-bold tracking-normal text-6xl sm:text-8xl lg:text-[108px]"
+            style="color: var(--gold);">
+            Pure Motion.
+          </span>
+        </span>
       </h1>
-      <p class="text-gray-700 text-lg md:text-2xl mb-10 max-w-lg leading-relaxed">
-        Experience modern luxury, performance, and unmatched comfort all in one ride.
+
+      <p id="heroSubtitle" class="hero-fade max-w-2xl mx-auto text-gray-300 text-base sm:text-xl font-light leading-relaxed mb-10">
+        Curated flagship sedans, silent electric grand tourers, and commanding SUVs—delivered to your doorstep in under 60 minutes.
       </p>
-      <div>
-        <a href="#fleet"
-          class="inline-block bg-[#114b72] text-black px-8 py-4 rounded-xl font-bold text-lg shadow-2xl hover:bg-[#0d3b5a] hover:scale-105 transition transform duration-300">
-          Book Your Ride <i class="ml-2 fa-solid fa-arrow-right"></i>
+
+      <!-- GLASSMORPHIC QUICK-BOOKING CONCIERGE BAR -->
+      <div class="hero-fade command-dock max-w-4xl mx-auto rounded-3xl p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center text-left">
+        <div class="sm:col-span-4 px-4 py-2.5 rounded-2xl bg-white bg-opacity-5 border border-white border-opacity-5">
+          <label class="block text-[10px] uppercase tracking-[0.2em] text-gray-400 mb-1">
+            <i class="fa-solid fa-location-dot mr-1" style="color: var(--gold);"></i> Pick-Up Hub
+          </label>
+          <select id="quickCity" class="w-full bg-transparent text-white text-sm font-semibold focus:outline-none">
+            <option value="Mumbai" class="bg-gray-900">Mumbai — Bandra / Airport</option>
+            <option value="Thane" class="bg-gray-900">Thane — Ghodbunder Rd</option>
+            <option value="Navi Mumbai" class="bg-gray-900">Navi Mumbai — Vashi</option>
+            <option value="Pune" class="bg-gray-900">Pune — Koregaon Park</option>
+          </select>
+        </div>
+
+        <div class="sm:col-span-4 px-4 py-2.5 rounded-2xl bg-white bg-opacity-5 border border-white border-opacity-5">
+          <label class="block text-[10px] uppercase tracking-[0.2em] text-gray-400 mb-1">
+            <i class="fa-solid fa-layer-group mr-1" style="color: var(--gold);"></i> Fleet Class
+          </label>
+          <select id="quickClass" class="w-full bg-transparent text-white text-sm font-semibold focus:outline-none">
+            <option value="luxury.html" class="bg-gray-900">Luxury &amp; Executive</option>
+            <option value="electric.html" class="bg-gray-900">All-Electric (EV)</option>
+            <option value="economy.html" class="bg-gray-900">Economy &amp; Family SUV</option>
+          </select>
+        </div>
+
+        <div class="sm:col-span-4">
+          <button onclick="launchQuickFleet()"
+            class="btn-gold-cinema w-full py-4 px-6 rounded-2xl text-xs flex items-center justify-center gap-3 cursor-pointer">
+            Select Vehicle <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HERO BOTTOM BAR: SLIDE CONTROLS & METRICS -->
+    <div class="relative z-10 max-w-7xl mx-auto w-full pt-12 flex flex-col sm:flex-row items-center justify-between gap-6 border-t border-white border-opacity-10">
+      <div class="flex items-center gap-8 text-xs uppercase tracking-[0.2em] text-gray-400">
+        <div><strong class="text-white text-base font-syne mr-1.5">50+</strong> Vehicles</div>
+        <div><strong class="text-white text-base font-syne mr-1.5">24/7</strong> Live GPS</div>
+        <div><strong class="text-white text-base font-syne mr-1.5">0%</strong> Hidden Fees</div>
+      </div>
+
+      <!-- Scene Switcher -->
+      <div class="flex items-center gap-3">
+        <span class="text-[10px] uppercase tracking-[0.25em] text-gray-400 mr-2">Scene</span>
+        <button onclick="setHeroScene(0)" class="scene-pill w-9 h-1.5 rounded-full transition-all duration-500"
+          style="background: var(--gold);"></button>
+        <button onclick="setHeroScene(1)" class="scene-pill w-4 h-1.5 rounded-full bg-white bg-opacity-25 transition-all duration-500"></button>
+        <button onclick="setHeroScene(2)" class="scene-pill w-4 h-1.5 rounded-full bg-white bg-opacity-25 transition-all duration-500"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= KINETIC SCROLL TYPOGRAPHY RIBBON ================= -->
+  <section class="py-12 overflow-hidden border-y border-white border-opacity-5" style="background: var(--bg-surface);">
+    <div id="kineticRow1" class="kinetic-text font-syne mb-2">
+      PERFORMANCE &bull; <span>SILENCE</span> &bull; PRESTIGE &bull; <span>PRECISION</span> &bull; LUXURY &bull;
+    </div>
+    <div id="kineticRow2" class="kinetic-text font-syne" style="transform: translateX(-18%);">
+      <span>ELECTRIC</span> &bull; EXECUTIVE &bull; <span>CHAUFFEUR</span> &bull; SELF-DRIVE &bull; <span>RIDEON</span> &bull;
+    </div>
+  </section>
+
+  <!-- ================= ACT II: EDITORIAL BENTO FLEET SHOWCASE ================= -->
+  <section id="fleet" class="py-28 px-6 md:px-12 relative">
+    <div class="max-w-7xl mx-auto">
+      <div class="gsap-reveal flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.3em] mb-3" style="color: var(--gold);">
+            01 / Curated Classes
+          </p>
+          <h2 class="font-syne text-4xl sm:text-5xl md:text-6xl font-extrabold text-white leading-tight">
+            Choose Your <span class="italic font-serif-lux font-normal" style="color: var(--gold);">Signature</span>
+          </h2>
+        </div>
+        <p class="text-gray-400 max-w-md text-sm sm:text-base leading-relaxed font-light">
+          Three distinct collections engineered around how you move—from executive boardroom arrivals to zero-emission coastal drives.
+        </p>
+      </div>
+
+      <!-- ASYMMETRIC BENTO GRID -->
+      <div id="dynamicFleetContainer" class="grid grid-cols-1 lg:grid-cols-12 gap-7">
+        <!-- Bento Card 1: Luxury (Wide Feature Card) -->
+        <div onclick="window.location.href='luxury.html'"
+          class="gsap-reveal bento-card lg:col-span-7 h-[460px] cursor-pointer group flex flex-col justify-end p-8 sm:p-10">
+          <img src="lux/mercedes.avif" alt="Luxury Collection"
+            class="absolute inset-0 w-full h-full object-cover opacity-75">
+          <div class="absolute inset-0"
+            style="background: linear-gradient(180deg, rgba(5,7,11,0.1) 0%, rgba(5,7,11,0.65) 55%, rgba(5,7,11,0.96) 100%);">
+          </div>
+
+          <div class="relative z-10">
+            <span class="inline-block px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.25em] text-black mb-4"
+              style="background: var(--gold);">Flagship Class</span>
+            <div class="flex items-end justify-between gap-4">
+              <div>
+                <h3 class="font-syne text-3xl sm:text-4xl font-extrabold text-white mb-2">Luxury &amp; Executive</h3>
+                <p class="text-gray-300 text-sm max-w-md font-light">
+                  Mercedes-Benz, BMW, Audi &amp; Jaguar sedans tailored for VIP arrivals and grand touring.
+                </p>
+              </div>
+              <div class="w-12 h-12 rounded-full border border-white border-opacity-25 group-hover:bg-yellow-400 group-hover:text-black group-hover:border-yellow-400 flex items-center justify-center transition duration-300 flex-shrink-0">
+                <i class="fa-solid fa-arrow-up-right-from-square text-sm"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bento Card 2: Electric -->
+        <div onclick="window.location.href='electric.html'"
+          class="gsap-reveal bento-card lg:col-span-5 h-[460px] cursor-pointer group flex flex-col justify-end p-8 sm:p-10">
+          <img src="ecar/kiaev5.jpg" alt="Electric Collection"
+            class="absolute inset-0 w-full h-full object-cover opacity-75">
+          <div class="absolute inset-0"
+            style="background: linear-gradient(180deg, rgba(5,7,11,0.1) 0%, rgba(5,7,11,0.65) 55%, rgba(5,7,11,0.96) 100%);">
+          </div>
+
+          <div class="relative z-10">
+            <span class="inline-block px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.25em] border border-yellow-400 border-opacity-40 mb-4"
+              style="color: var(--gold-soft); background: rgba(226,190,83,0.12);">Zero Emission</span>
+            <div class="flex items-end justify-between gap-4">
+              <div>
+                <h3 class="font-syne text-3xl font-extrabold text-white mb-2">Electric Fleet</h3>
+                <p class="text-gray-300 text-sm font-light">
+                  Kia EV5, Tata Curvv.ev &amp; Nexon EV with rapid charging and instant torque.
+                </p>
+              </div>
+              <div class="w-12 h-12 rounded-full border border-white border-opacity-25 group-hover:bg-yellow-400 group-hover:text-black group-hover:border-yellow-400 flex items-center justify-center transition duration-300 flex-shrink-0">
+                <i class="fa-solid fa-bolt text-sm"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bento Card 3: Economy & SUVs (Full-Width Panoramic Banner Card) -->
+        <div onclick="window.location.href='economy.html'"
+          class="gsap-reveal bento-card lg:col-span-12 h-[340px] cursor-pointer group flex flex-col justify-end p-8 sm:p-12">
+          <img src="eco/fortuner_toyota.jpg" alt="Economy & SUV Collection"
+            class="absolute inset-0 w-full h-full object-cover opacity-70">
+          <div class="absolute inset-0"
+            style="background: linear-gradient(95deg, rgba(5,7,11,0.95) 0%, rgba(5,7,11,0.65) 55%, rgba(5,7,11,0.25) 100%);">
+          </div>
+
+          <div class="relative z-10 max-w-xl">
+            <span class="inline-block px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.25em] bg-white bg-opacity-10 text-gray-200 mb-4">
+              Everyday &amp; 7-Seater SUVs
+            </span>
+            <h3 class="font-syne text-3xl sm:text-4xl font-extrabold text-white mb-3">Economy &amp; Adventure SUVs</h3>
+            <p class="text-gray-300 text-sm sm:text-base font-light mb-6">
+              Toyota Fortuner, Mahindra XUV700, Tata Safari &amp; agile city sedans built for effortless road trips.
+            </p>
+            <span class="inline-flex items-center gap-3 text-xs font-bold uppercase tracking-[0.2em]"
+              style="color: var(--gold);">
+              Explore Economy &amp; SUVs <i class="fa-solid fa-arrow-right group-hover:translate-x-2 transition-transform"></i>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ACT III: LIVE SUPABASE EXCLUSIVE OFFERS ================= -->
+  <section id="offers" class="py-28 px-6 md:px-12 border-t border-white border-opacity-5"
+    style="background-color: var(--bg-surface);">
+    <div class="max-w-7xl mx-auto">
+      <div class="gsap-reveal text-center max-w-2xl mx-auto mb-16">
+        <p class="text-xs font-bold uppercase tracking-[0.3em] mb-3" style="color: var(--gold);">
+          02 / Member Privileges
+        </p>
+        <h2 class="font-syne text-4xl sm:text-5xl font-extrabold text-white mb-4">
+          Exclusive Offers
+        </h2>
+        <p class="text-gray-400 text-base font-light">
+          Live seasonal promotions synced directly from our concierge desk.
+        </p>
+      </div>
+
+      <!-- Preserved Supabase Dynamic Offers Container -->
+      <div id="dynamicOffersContainer" class="gsap-reveal max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="col-span-3 text-center text-gray-400 py-12">
+          <i class="fa-solid fa-circle-notch fa-spin text-2xl mb-3" style="color: var(--gold);"></i>
+          <p class="text-sm tracking-wider uppercase">Loading live offers...</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ACT IV: INTERACTIVE CONCIERGE EXPERIENCE ================= -->
+  <section id="experience" class="py-28 px-6 md:px-12 relative">
+    <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+      <div class="gsap-reveal lg:col-span-5 space-y-6">
+        <p class="text-xs font-bold uppercase tracking-[0.3em]" style="color: var(--gold);">
+          03 / Seamless Choreography
+        </p>
+        <h2 class="font-syne text-4xl sm:text-5xl font-extrabold text-white leading-tight">
+          Three Steps to the <span class="italic font-serif-lux font-normal" style="color: var(--gold);">Driver's Seat</span>
+        </h2>
+        <p class="text-gray-400 font-light leading-relaxed">
+          No paperwork queues or hidden deposits. Select your model, unlock instant member offers, and track your car's arrival live on GPS.
+        </p>
+
+        <div class="space-y-4 pt-4">
+          <div onclick="selectStep(0)" class="step-item active p-5 rounded-2xl border border-yellow-500 border-opacity-40 bg-white bg-opacity-5 cursor-pointer transition">
+            <div class="flex items-center gap-4">
+              <span class="font-syne font-bold text-lg" style="color: var(--gold);">01</span>
+              <div>
+                <h4 class="font-bold text-white text-base">Curate Your Ride</h4>
+                <p class="text-xs text-gray-400 mt-1">Filter across Luxury, Electric, or Economy with real-time pricing.</p>
+              </div>
+            </div>
+          </div>
+
+          <div onclick="selectStep(1)" class="step-item p-5 rounded-2xl border border-white border-opacity-10 hover:border-white hover:border-opacity-25 cursor-pointer transition">
+            <div class="flex items-center gap-4">
+              <span class="font-syne font-bold text-lg text-gray-500">02</span>
+              <div>
+                <h4 class="font-bold text-white text-base">Instant Digital Verification</h4>
+                <p class="text-xs text-gray-400 mt-1">Sign in once, apply seasonal discount codes, and confirm in seconds.</p>
+              </div>
+            </div>
+          </div>
+
+          <div onclick="selectStep(2)" class="step-item p-5 rounded-2xl border border-white border-opacity-10 hover:border-white hover:border-opacity-25 cursor-pointer transition">
+            <div class="flex items-center gap-4">
+              <span class="font-syne font-bold text-lg text-gray-500">03</span>
+              <div>
+                <h4 class="font-bold text-white text-base">Live GPS Doorstep Delivery</h4>
+                <p class="text-xs text-gray-400 mt-1">Watch your sanitized vehicle approach on our live telemetry map.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic Visual Preview Panel -->
+      <div class="gsap-reveal lg:col-span-7">
+        <div class="relative rounded-3xl overflow-hidden border border-white border-opacity-10 h-[440px] shadow-2xl">
+          <img id="stepPreviewImg" src="lux/bmw5 black.jpg" alt="RideON Experience"
+            class="w-full h-full object-cover transition-all duration-700">
+          <div class="absolute inset-0"
+            style="background: linear-gradient(180deg, transparent 40%, rgba(5,7,11,0.92) 100%);"></div>
+          <div class="absolute bottom-7 left-7 right-7 flex items-center justify-between">
+            <div>
+              <p id="stepBadge" class="text-[10px] font-bold uppercase tracking-[0.25em] mb-1" style="color: var(--gold);">
+                Step 01 &bull; Showroom Selection
+              </p>
+              <h3 id="stepTitle" class="font-syne text-2xl font-bold text-white">
+                Hand-Inspected Executive Fleet
+              </h3>
+            </div>
+            <a href="luxury.html" class="btn-gold-cinema px-5 py-3 rounded-xl text-xs">
+              Browse Now
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ABOUT / CONCIERGE PROMISE ================= -->
+  <section id="about" class="py-24 px-6 md:px-12 border-t border-white border-opacity-5"
+    style="background: var(--bg-surface);">
+    <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div class="gsap-reveal p-8 rounded-3xl border border-white border-opacity-10 bg-white bg-opacity-5">
+        <i class="fa-solid fa-crown text-2xl mb-5" style="color: var(--gold);"></i>
+        <h3 class="font-syne text-xl font-bold text-white mb-3">Showroom Standard</h3>
+        <p class="text-sm text-gray-400 leading-relaxed font-light">
+          Every vehicle undergoes a 40-point mechanical and interior detailing inspection prior to dispatch.
+        </p>
+      </div>
+
+      <div class="gsap-reveal p-8 rounded-3xl border border-white border-opacity-10 bg-white bg-opacity-5">
+        <i class="fa-solid fa-satellite-dish text-2xl mb-5" style="color: var(--gold);"></i>
+        <h3 class="font-syne text-xl font-bold text-white mb-3">24/7 Live Telemetry</h3>
+        <p class="text-sm text-gray-400 leading-relaxed font-light">
+          Real-time GPS tracking and dedicated on-road concierge support throughout your entire reservation.
+        </p>
+      </div>
+
+      <div class="gsap-reveal p-8 rounded-3xl border border-white border-opacity-10 bg-white bg-opacity-5">
+        <i class="fa-solid fa-shield-halved text-2xl mb-5" style="color: var(--gold);"></i>
+        <h3 class="font-syne text-xl font-bold text-white mb-3">Transparent Rates</h3>
+        <p class="text-sm text-gray-400 leading-relaxed font-light">
+          Clear daily pricing with instant seasonal promo discounts and zero surprise fees at checkout.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="py-14 px-6 md:px-12 border-t border-white border-opacity-10">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+      <div class="font-syne text-xl font-extrabold tracking-[0.16em] text-white">
+        RIDE<span style="color: var(--gold);">ON</span>
+      </div>
+      <p class="text-xs text-gray-500 tracking-wider">&copy; 2026 RideON Luxury Car Rentals. All Rights Reserved.</p>
+      <div class="flex items-center gap-4">
+        <a href="#" class="w-10 h-10 rounded-full border border-white border-opacity-15 hover:border-yellow-400 hover:text-yellow-400 flex items-center justify-center text-sm text-gray-400 transition">
+          <i class="fab fa-instagram"></i>
+        </a>
+        <a href="#" class="w-10 h-10 rounded-full border border-white border-opacity-15 hover:border-yellow-400 hover:text-yellow-400 flex items-center justify-center text-sm text-gray-400 transition">
+          <i class="fab fa-twitter"></i>
+        </a>
+        <a href="#" class="w-10 h-10 rounded-full border border-white border-opacity-15 hover:border-yellow-400 hover:text-yellow-400 flex items-center justify-center text-sm text-gray-400 transition">
+          <i class="fab fa-facebook-f"></i>
         </a>
       </div>
     </div>
-
-    <!-- RIGHT CAR IMAGE (hero-removebg-preview.png) -->
-    <div id="heroCarContainer"
-      class="w-full md:w-1/2 relative z-10 anim-right flex items-center justify-center pt-20 md:pt-0 overflow-visible pointer-events-none">
-
-      <img src="hero/hero2-removebg-preview.png" alt="RideON Luxury Car"
-        class="w-[150%] md:w-[180%] max-w-none h-auto object-contain transform -rotate-90 hover:-rotate-90 hover:scale-105 transition duration-700 pointer-events-auto drop-shadow-[0_25px_50px_rgba(0,0,0,0.45)]">
-    </div>
-  </section>
-
-  <section class="py-16 bg-white text-center">
-    <h2 class="text-3xl md:text-4xl mb-10">Exclusive Offers</h2>
-
-    <div id="dynamicOffersContainer" class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
-      <div class="col-span-3 text-gray-500 py-10">Loading live offers...</div>
-    </div>
-  </section>
-
-  <section id="fleet" class="relative flex items-center justify-center text-center min-h-screen pt-20" style="background-image:url('https://images.unsplash.com/photo-1605559424843-3a477d8e5f2b?auto=format&fit=crop&w=2000&q=80'); 
-                background-size:cover; 
-                background-position:center;">
-
-    <div class="absolute inset-0"
-      style="background:linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.9));"></div>
-
-    <div class="relative z-10 w-full">
-      <h2 class="text-3xl md:text-4xl mb-10">Explore Our Fleet</h2>
-
-
-      <div id="dynamicFleetContainer" class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8 px-6 text-left">
-        <div class="col-span-4 text-center text-gray-500 py-10">Loading latest fleet...</div>
-      </div>
-    </div>
-  </section>
-
-
-  <!-- ABOUT -->
-  <section id="about" class="py-16 text-center bg-white">
-    <h2 class="text-3xl md:text-4xl mb-6" style="color:var(--contrast)">About Us</h2>
-
-    <p class="max-w-4xl mx-auto text-lg mb-6 muted">
-      At <span style="color:var(--gold); font-weight:600">Luxury Car Rentals</span>, we combine modern design with
-      unrivaled service.
-      From efficient economy cars to head-turning luxury vehicles and next-gen electric models, our fleet is curated for
-      memorable journeys.
-    </p>
-
-    <p class="max-w-4xl mx-auto text-lg mb-6 muted">
-      We maintain strict standards: every vehicle undergoes detailed maintenance and inspection, and our support team is
-      available 24/7.
-      Seamless booking, transparent pricing, and door-to-door delivery are part of our promise.
-    </p>
-
-    <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 px-4">
-      <div class="card-bg border p-6 rounded-xl" style="border-color: rgba(212,175,55,0.08);">
-        <h3 class="text-xl font-semibold mb-2" style="color:var(--contrast)">Premium Fleet</h3>
-        <p class="muted">Handpicked cars kept in showroom condition.</p>
-      </div>
-      <div class="card-bg border p-6 rounded-xl" style="border-color: rgba(212,175,55,0.08);">
-        <h3 class="text-xl font-semibold mb-2" style="color:var(--contrast)">Trusted Service</h3>
-        <p class="muted">Concierge support and transparent policies.</p>
-      </div>
-      <div class="card-bg border p-6 rounded-xl" style="border-color: rgba(212,175,55,0.08);">
-        <h3 class="text-xl font-semibold mb-2" style="color:var(--contrast)">Smart Pricing</h3>
-        <p class="muted">Competitive rates for every type of trip.</p>
-      </div>
-    </div>
-  </section>
-  <!-- LIVE TRACKING MAP SECTION -->
-
-
-
-  <!-- FOOTER -->
-  <footer class="py-8 text-center muted bg-white">
-    <div class="mb-4">
-      <h3 class="text-lg" style="color:var(--gold)">Follow Us</h3>
-      <div class="flex justify-center gap-6 mt-2 text-2xl muted">
-        <a href="#" class="hover:text-gray-700"><i class="fab fa-facebook"></i></a>
-        <a href="#" class="hover:text-gray-700"><i class="fab fa-instagram"></i></a>
-        <a href="#" class="hover:text-gray-700"><i class="fab fa-twitter"></i></a>
-      </div>
-    </div>
-    <p class="text-sm muted">&copy; 2025 Luxury Car Rentals. All Rights Reserved.</p>
   </footer>
-  <!-- SCRIPTS -->
-  <script>
-    // fleet slider
-    const fleetSlider = document.getElementById('fleetSlider');
-    const next = document.getElementById('next');
-    const prev = document.getElementById('prev');
-    let index = 0;
-    function updateSlider() { fleetSlider.style.transform = `translateX(-${index * 100}%)`; }
-    if (next) next.addEventListener('click', () => { index = (index + 1) % fleetSlider.children.length; updateSlider(); });
-    if (prev) prev.addEventListener('click', () => { index = (index - 1 + fleetSlider.children.length) % fleetSlider.children.length; updateSlider(); });
-  </script>
-  <script>
-    // Show map ONLY if user returned from track.html
-    const showMap = localStorage.getItem("showTrackingMap");
 
+  <!-- ================= CINEMA CHOREOGRAPHY & APP SCRIPTS ================= -->
+  <script>
+    gsap.registerPlugin(ScrollTrigger);
+
+    // 1. LENIS SILK SMOOTH SCROLL
+    const lenis = new Lenis({
+      duration: 1.25,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true
+    });
+
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add((time) => lenis.raf(time * 1000));
+    gsap.ticker.lagSmoothing(0);
+
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function (e) {
+        const targetId = this.getAttribute('href');
+        if (targetId && targetId.length > 1) {
+          const targetEl = document.querySelector(targetId);
+          if (targetEl) {
+            e.preventDefault();
+            lenis.scrollTo(targetEl, { offset: -80 });
+          }
+        }
+      });
+    });
+
+    // Cursor Ambient Spotlight
+    const cursorGlow = document.getElementById('cursorGlow');
+    window.addEventListener('mousemove', (e) => {
+      if (cursorGlow) {
+        cursorGlow.style.left = e.clientX + 'px';
+        cursorGlow.style.top = e.clientY + 'px';
+      }
+    });
+
+    // Scroll Progress & Navbar Pill State
+    const scrollProgress = document.getElementById('scrollProgress');
+    const mainNav = document.getElementById('mainNav');
+
+    window.addEventListener('scroll', () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (scrollProgress) {
+        scrollProgress.style.width = (docHeight > 0 ? (scrollTop / docHeight) * 100 : 0) + '%';
+      }
+      if (mainNav) {
+        mainNav.classList.toggle('scrolled', scrollTop > 40);
+      }
+    });
+
+    // 2. OPENING SHUTTER ANIMATION
+    window.addEventListener('load', () => {
+      const tl = gsap.timeline();
+      tl.to('#shutterLine', { width: '100%', duration: 0.8, ease: 'power3.inOut' })
+        .to('#cinematicLoader', {
+          yPercent: -100,
+          duration: 0.9,
+          ease: 'power4.inOut',
+          onComplete: () => {
+            const loader = document.getElementById('cinematicLoader');
+            if (loader) loader.style.display = 'none';
+          }
+        })
+        .from('.hero-title-line', {
+          yPercent: 115,
+          duration: 1.05,
+          stagger: 0.14,
+          ease: 'power4.out'
+        }, '-=0.45')
+        .from('.hero-fade', {
+          y: 26,
+          opacity: 0,
+          duration: 0.85,
+          stagger: 0.12,
+          ease: 'power3.out'
+        }, '-=0.7');
+    });
+
+    // 3. SCROLL-SCRUBBED PARALLAX & KINETIC TEXT
+    gsap.to('#heroParallaxBg', {
+      yPercent: 20,
+      ease: 'none',
+      scrollTrigger: {
+        trigger: '#home',
+        start: 'top top',
+        end: 'bottom top',
+        scrub: true
+      }
+    });
+
+    gsap.to('#kineticRow1', {
+      xPercent: -14,
+      ease: 'none',
+      scrollTrigger: {
+        trigger: '#kineticRow1',
+        start: 'top bottom',
+        end: 'bottom top',
+        scrub: 0.6
+      }
+    });
+
+    gsap.to('#kineticRow2', {
+      xPercent: 12,
+      ease: 'none',
+      scrollTrigger: {
+        trigger: '#kineticRow2',
+        start: 'top bottom',
+        end: 'bottom top',
+        scrub: 0.6
+      }
+    });
+
+    // Scroll Reveal for Sections
+    gsap.utils.toArray('.gsap-reveal').forEach((el) => {
+      gsap.from(el, {
+        y: 42,
+        opacity: 0,
+        duration: 1,
+        ease: 'power3.out',
+        scrollTrigger: {
+          trigger: el,
+          start: 'top 86%',
+          toggleActions: 'play none none none'
+        }
+      });
+    });
+
+    // 4. WIDESCREEN HERO SCENE SWITCHER
+    const heroScenes = document.querySelectorAll('.hero-bg-layer');
+    const scenePills = document.querySelectorAll('.scene-pill');
+    const sceneSubtitles = [
+      "Curated flagship sedans, silent electric grand tourers, and commanding SUVs—delivered to your doorstep in under 60 minutes.",
+      "Command every boulevard in flagship German engineering with bespoke concierge delivery.",
+      "Step into tomorrow with zero-emission electric range and instant silent torque."
+    ];
+    let activeScene = 0;
+
+    function setHeroScene(idx) {
+      activeScene = idx;
+      heroScenes.forEach((s, i) => s.classList.toggle('active', i === idx));
+      scenePills.forEach((p, i) => {
+        if (i === idx) {
+          p.style.width = '2.25rem';
+          p.style.background = 'var(--gold)';
+          p.classList.remove('bg-white', 'bg-opacity-25');
+        } else {
+          p.style.width = '1rem';
+          p.style.background = '';
+          p.classList.add('bg-white', 'bg-opacity-25');
+        }
+      });
+      const sub = document.getElementById('heroSubtitle');
+      if (sub) {
+        gsap.fromTo(sub, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.6 });
+        sub.textContent = sceneSubtitles[idx];
+      }
+    }
+
+    setInterval(() => {
+      setHeroScene((activeScene + 1) % heroScenes.length);
+    }, 6500);
+
+    // Quick-Booking Command Bar Redirect
+    function launchQuickFleet() {
+      const city = document.getElementById('quickCity')?.value || 'Mumbai';
+      const targetPage = document.getElementById('quickClass')?.value || 'luxury.html';
+      localStorage.setItem('selectedCity', city);
+      window.location.href = targetPage;
+    }
+
+    // 5. INTERACTIVE CONCIERGE STEPPER
+    const stepData = [
+      {
+        img: 'lux/bmw5 black.jpg',
+        badge: 'Step 01 • Showroom Selection',
+        title: 'Hand-Inspected Executive Fleet'
+      },
+      {
+        img: 'ecar/tatacurv.jpg',
+        badge: 'Step 02 • Instant Privileges',
+        title: 'Zero-Paperwork Digital Checkout'
+      },
+      {
+        img: 'lux/audi_q3.jpg',
+        badge: 'Step 03 • Live Telemetry',
+        title: 'Doorstep Delivery with Real-Time GPS'
+      }
+    ];
+
+    function selectStep(index) {
+      const items = document.querySelectorAll('.step-item');
+      items.forEach((item, i) => {
+        const num = item.querySelector('span');
+        if (i === index) {
+          item.classList.add('border-yellow-500', 'border-opacity-40', 'bg-white', 'bg-opacity-5');
+          item.classList.remove('border-white', 'border-opacity-10');
+          if (num) num.style.color = 'var(--gold)';
+        } else {
+          item.classList.remove('border-yellow-500', 'border-opacity-40', 'bg-white', 'bg-opacity-5');
+          item.classList.add('border-white', 'border-opacity-10');
+          if (num) num.style.color = '#6b7280';
+        }
+      });
+
+      const imgEl = document.getElementById('stepPreviewImg');
+      const badgeEl = document.getElementById('stepBadge');
+      const titleEl = document.getElementById('stepTitle');
+      if (imgEl && stepData[index]) {
+        gsap.to(imgEl, {
+          opacity: 0.4,
+          duration: 0.25,
+          onComplete: () => {
+            imgEl.src = stepData[index].img;
+            if (badgeEl) badgeEl.textContent = stepData[index].badge;
+            if (titleEl) titleEl.textContent = stepData[index].title;
+            gsap.to(imgEl, { opacity: 1, duration: 0.45 });
+          }
+        });
+      }
+    }
+  </script>
+
+  <!-- Live Tracking Map Script (Preserved) -->
+  <script>
+    const showMap = localStorage.getItem("showTrackingMap");
     if (showMap === "yes") {
       document.getElementById("trackingSection").style.display = "block";
     }
-    // Close mini tracking map
-    const closeBtn = document.getElementById("closeTracking");
 
+    const closeBtn = document.getElementById("closeTracking");
     if (closeBtn) {
       closeBtn.addEventListener("click", () => {
         document.getElementById("trackingSection").style.display = "none";
       });
     }
-
-    // Clear flag so map does not show again on refresh
     localStorage.removeItem("showTrackingMap");
-
   </script>
 
   <script>
-    // Initialize map only when container is visible
     let homeMap = null;
     let homeCarMarker = null;
     let homeRoute = null;
 
     function initHomeMap() {
-      if (homeMap !== null) return; // prevent duplicate init
+      if (homeMap !== null) return;
 
       homeMap = L.map("homeMap").setView([19.0760, 72.8777], 12);
-
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19
-      }).addTo(homeMap);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(homeMap);
 
       const homeCarIcon = L.icon({
         iconUrl: "https://cdn-icons-png.flaticon.com/512/744/744465.png",
-        iconSize: [55, 55],
-        iconAnchor: [27, 27]
+        iconSize: [50, 50],
+        iconAnchor: [25, 25]
       });
 
       homeCarMarker = L.marker([19.0760, 72.8777], { icon: homeCarIcon }).addTo(homeMap);
-      homeRoute = L.polyline([], { color: "blue", weight: 4 }).addTo(homeMap);
+      homeRoute = L.polyline([], { color: "#e2be53", weight: 4 }).addTo(homeMap);
     }
 
-    // Update map IF it is enabled
     setInterval(() => {
-      if (document.getElementById("trackingSection").style.display === "none") return;
+      const trackingEl = document.getElementById("trackingSection");
+      if (!trackingEl || trackingEl.style.display === "none") return;
 
       initHomeMap();
 
       const lat = parseFloat(localStorage.getItem("liveCarLat"));
       const lng = parseFloat(localStorage.getItem("liveCarLng"));
-
       if (!lat || !lng) return;
 
       homeCarMarker.setLatLng([lat, lng]);
       homeMap.panTo([lat, lng]);
-
-      homeRoute.setLatLngs([
-        [lat, lng],
-        [19.0760, 72.8777]
-      ]);
+      homeRoute.setLatLngs([[lat, lng], [19.0760, 72.8777]]);
     }, 1000);
   </script>
 
+  <!-- Navbar Dropdowns & Logout (Preserved) -->
   <script>
     document.addEventListener("DOMContentLoaded", () => {
-
-      // ===== USER DATA =====
       const userArea = document.getElementById("userArea");
       const userBtn = document.getElementById("userBtn");
       const userDropdown = document.getElementById("userDropdown");
-      const usernameText = document.getElementById("usernameText");
+      const adminArea = document.getElementById("adminArea");
+      const adminBtn = document.getElementById("adminBtn");
+      const adminDropdown = document.getElementById("adminDropdown");
 
-      const dropdownName = document.getElementById("dropdownName");
-
-
-      // ===== TOGGLE USER DROPDOWN =====
       if (userBtn) {
         userBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           userDropdown.classList.toggle("hidden");
-          adminDropdown.classList.add("hidden");
+          if (adminDropdown) adminDropdown.classList.add("hidden");
         });
       }
 
-      // ===== TOGGLE ADMIN DROPDOWN =====
       if (adminBtn) {
         adminBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           adminDropdown.classList.toggle("hidden");
-          userDropdown.classList.add("hidden");
+          if (userDropdown) userDropdown.classList.add("hidden");
         });
       }
 
-      // ===== GLOBAL CLICK (CLOSE BOTH) =====
       document.addEventListener("click", (e) => {
-        if (userArea && !userArea.contains(e.target)) {
+        if (userArea && !userArea.contains(e.target) && userDropdown) {
           userDropdown.classList.add("hidden");
         }
-        if (adminArea && !adminArea.contains(e.target)) {
+        if (adminArea && !adminArea.contains(e.target) && adminDropdown) {
           adminDropdown.classList.add("hidden");
         }
       });
-
     });
 
     async function logoutUser() {
@@ -585,218 +1130,55 @@
       window.location.href = "log.html";
     }
 
-    function adminLogout() {
+    async function adminLogout() {
+      await supabaseClient.auth.signOut();
+      localStorage.removeItem('userRole');
       sessionStorage.clear();
       window.location.href = "log.html";
     }
-
-
   </script>
 
+  <!-- Supabase Client & Dynamic Offers Loader (Preserved) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
   <script>
-    /* ================= SUPABASE ================= */
     const supabaseClient = supabase.createClient(
       "https://ecuvhnvpajodymdibuwt.supabase.co",
       "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjdXZobnZwYWpvZHltZGlidXd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk5MjA0ODcsImV4cCI6MjA4NTQ5NjQ4N30.qJclkXxnYjPu7vSZD4MGyJch6n4pCjcd9HiD8hdM31g"
-
     );
 
-    /* ---------------- TAB SWITCH ---------------- */
-    const tabLogin = document.getElementById("tabLogin");
-    const tabRegister = document.getElementById("tabRegister");
-    const loginBox = document.getElementById("loginBox");
-    const registerBox = document.getElementById("registerBox");
-
-    tabRegister.onclick = () => {
-      loginBox.classList.add("hidden");
-      registerBox.classList.remove("hidden");
-      tabRegister.classList.remove("text-gray-500");
-      tabRegister.style.borderBottom = "2px solid #114b72";
-      tabLogin.classList.add("text-gray-500");
-      tabLogin.style.borderBottom = "none";
-    };
-
-    tabLogin.onclick = () => {
-      registerBox.classList.add("hidden");
-      loginBox.classList.remove("hidden");
-      tabLogin.classList.remove("text-gray-500");
-      tabLogin.style.borderBottom = "2px solid #114b72";
-      tabRegister.classList.add("text-gray-500");
-      tabRegister.style.borderBottom = "none";
-    };
-
-    /* ---------------- PASSWORD TOGGLE ---------------- */
-    function togglePass(id) {
-      const field = document.getElementById(id);
-      field.type = field.type === "password" ? "text" : "password";
-    }
-
-    /* ---------------- REGISTER ---------------- */
-    async function registerUser() {
-
-      const name = document.getElementById("name").value.trim();
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value.trim();
-
-      if (!name || !email || !password) {
-        alert("Please fill all fields");
-        return;
-      }
-
-      // STEP 1: Create Auth user with metadata
-      const { data, error } = await supabaseClient.auth.signUp({
-        email: email,
-        password: password,
-        options: {
-          data: {
-            name: name
-          }
-        }
-      });
-
-      if (error) {
-        alert(error.message);
-        return;
-      }
-
-      if (!data.user) {
-        alert("Check your email to confirm account.");
-        return;
-      }
-
-      const userId = data.user.id;
-
-      // STEP 2: Check if user already exists in public.users
-      const { data: existingUser } = await supabaseClient
-        .from("users")
-        .select("id")
-        .eq("id", userId)
-        .maybeSingle();
-
-      if (!existingUser) {
-        // STEP 3: Insert into public.users
-        const { error: insertError } = await supabaseClient
-          .from("users")
-          .insert({
-            id: userId,
-            name: name,
-            email: email
-          });
-
-        if (insertError) {
-          console.log(insertError);
-          alert("Error saving user data");
-          return;
-        }
-      }
-
-      alert("Registration successful!");
-      window.location.href = "home.html";
-    }
-
-    /* ---------------- LOGIN ---------------- */
-    async function loginUser() {
-
-      const email = document.getElementById("loginEmail").value.trim();
-      const password = document.getElementById("loginPass").value.trim();
-
-      if (!email || !password) {
-        alert("Please fill all fields");
-        return;
-      }
-      const { data, error } = await supabaseClient.auth.signInWithPassword({
-        email,
-        password
-      });
-
-      if (error) {
-        alert(error.message);
-        return;
-      }
-      // Get name from users table
-      const { data: userData } = await supabaseClient
-        .from("users")
-        .select("name")
-        .eq("id", data.user.id)
-        .single();
-
-      if (userData) {
-        sessionStorage.setItem("userName", userData.name);
-      }
-      window.location.href = "home.html";
-    }
-  </script>
-  <script>
-
-
     document.addEventListener("DOMContentLoaded", async () => {
-
-      const { data, error } = await supabaseClient.auth.getUser();
-
+      const { data } = await supabaseClient.auth.getUser();
       if (!data.user) return;
 
       const user = data.user;
-
-      // ðŸ”¥ Get Google full name
       let displayName =
         user.user_metadata?.full_name ||
         user.user_metadata?.name ||
         user.email.split("@")[0];
 
-      // Capitalize first letter
-      displayName =
-        displayName.charAt(0).toUpperCase() +
-        displayName.slice(1);
+      displayName = displayName.charAt(0).toUpperCase() + displayName.slice(1);
 
-      // ðŸ”¥ Update Navbar Text
       const usernameText = document.getElementById("usernameText");
       const dropdownName = document.getElementById("dropdownName");
       const loginArea = document.getElementById("loginArea");
       const userArea = document.getElementById("userArea");
+      const adminArea = document.getElementById("adminArea");
 
       if (usernameText) usernameText.textContent = displayName;
       if (dropdownName) dropdownName.textContent = "Hello, " + displayName;
 
-      // Hide Login button and show user area
+      const role = sessionStorage.getItem("role") || localStorage.getItem("userRole") || "user";
       if (loginArea) loginArea.style.display = "none";
-      if (userArea) userArea.style.display = "block";
-
-    });
-
-
-    document.addEventListener("DOMContentLoaded", async () => {
-
-      const { data } = await supabaseClient.auth.getUser();
-
-      if (!data.user) return;
-
-      const role = sessionStorage.getItem("role") || "user";
-
-      const adminArea = document.getElementById("adminArea");
-      const userArea = document.getElementById("userArea");
-      const loginArea = document.getElementById("loginArea");
-
-      loginArea.style.display = "none";
 
       if (role === "admin") {
-        adminArea.style.display = "block";
-        userArea.style.display = "none";
+        if (adminArea) adminArea.style.display = "block";
+        if (userArea) userArea.style.display = "none";
       } else {
-        userArea.style.display = "block";
-        adminArea.style.display = "none";
+        if (userArea) userArea.style.display = "block";
+        if (adminArea) adminArea.style.display = "none";
       }
-
     });
 
-  </script>
-
-  <!-- Leaflet JS (keep this normal) -->
-
-  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-
-  <script id="dynamic-loader">
     async function loadDynamicOffers() {
       const container = document.getElementById("dynamicOffersContainer");
       if (!container) return;
@@ -808,128 +1190,61 @@
         if (error) throw error;
 
         if (!data || data.length === 0) {
-          container.innerHTML = '<div class="col-span-3 text-gray-500 py-10">No active offers running currently.</div>';
+          container.innerHTML = '<div class="col-span-3 text-center text-gray-400 py-10">No active offers running currently.</div>';
           return;
         }
 
         let html = '';
         data.forEach(offer => {
-          // Link sanitization directly from DB Category
           let link = '#';
           if (offer.category === 'economy') link = 'economy.html';
           else if (offer.category === 'luxury') link = 'luxury.html';
           else if (offer.category === 'electric') link = 'electric.html';
 
           html += `
-             <div class="bg-white rounded-3xl overflow-hidden shadow-lg border border-gray-100 transform transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl group cursor-pointer flex flex-col" onclick="window.location.href='${link}'">
-               
-               <!-- Top Image Section -->
-               <div class="relative w-full overflow-hidden flex-shrink-0" style="height: 190px;">
-                 <img src="${offer.image_url}" class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105">
-                 
-                 <!-- Top Left Discount Badge -->
-                 <div class="absolute top-4 left-4 bg-white bg-opacity-95 px-4 py-2 rounded-xl text-left shadow-lg flex items-center gap-1 border border-white border-opacity-60">
-                   <span class="text-xl font-black text-gray-900">${offer.discount || offer.discount_percent || 0}%</span>
-                   <span class="text-xs font-bold tracking-widest uppercase text-gray-500 mt-1">Off</span>
-                 </div>
-               </div>
-               
-               <!-- Bottom Content Section -->
-               <div class="p-6 flex flex-col flex-grow relative bg-white z-10 text-center md:text-left">
-                 <p class="text-xs font-bold tracking-widest mb-2 uppercase" style="color: #d4af37;">${offer.category || 'Special Offer'}</p>
-                 <h3 class="text-2xl font-bold mb-3 text-gray-900 leading-tight" style="font-family:'Cinzel', serif;">${offer.title}</h3>
-                 <p class="text-sm text-gray-500 mb-6 font-light flex-grow" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">${offer.description || 'Premium selection for your next journey'}</p>
-                 
-                 <!-- Bottom Explore Button Row -->
-                 <div class="flex items-center justify-between mt-auto pt-5 border-t border-gray-100">
-                    <span class="font-bold text-sm tracking-wide text-gray-800 transition-colors">Explore ${(offer.category || 'Now').charAt(0).toUpperCase() + (offer.category || 'Now').slice(1)}</span>
-                    <div class="w-10 h-10 rounded-full text-white flex items-center justify-center shadow-md transform group-hover:translate-x-2 transition-all duration-300" style="background-color: #0c1824;">
-                      <i class="fa-solid fa-arrow-right text-sm"></i>
-                    </div>
-                 </div>
-               </div>
-
-             </div>`;
+            <div class="bento-card group cursor-pointer flex flex-col" onclick="window.location.href='${link}'">
+              <div class="relative w-full overflow-hidden flex-shrink-0" style="height: 215px;">
+                <img src="${offer.image_url}" class="w-full h-full object-cover">
+                <div class="absolute inset-0" style="background: linear-gradient(180deg, transparent 30%, rgba(11,15,23,0.95) 100%);"></div>
+                <div class="absolute top-4 left-4 px-3.5 py-1.5 rounded-xl shadow-lg flex items-center gap-1 text-black"
+                  style="background: var(--gold);">
+                  <span class="text-lg font-black">${offer.discount || offer.discount_percent || 0}%</span>
+                  <span class="text-[10px] font-extrabold tracking-widest uppercase">Off</span>
+                </div>
+              </div>
+              
+              <div class="p-7 flex flex-col flex-grow text-left">
+                <p class="text-[10px] font-bold tracking-[0.25em] mb-2 uppercase" style="color: var(--gold);">
+                  ${offer.category || 'Special Privilege'}
+                </p>
+                <h3 class="font-syne text-xl font-bold mb-2.5 text-white leading-snug">${offer.title}</h3>
+                <p class="text-sm text-gray-400 mb-6 font-light flex-grow" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                  ${offer.description || 'Limited-time member rate for your upcoming journey.'}
+                </p>
+                
+                <div class="flex items-center justify-between mt-auto pt-4 border-t border-white border-opacity-10">
+                  <span class="font-bold text-xs uppercase tracking-widest text-gray-200 group-hover:text-yellow-400 transition-colors">
+                    Claim Offer
+                  </span>
+                  <div class="w-9 h-9 rounded-full border border-white border-opacity-20 group-hover:bg-yellow-400 group-hover:text-black group-hover:border-yellow-400 flex items-center justify-center transition duration-300">
+                    <i class="fa-solid fa-arrow-right text-xs"></i>
+                  </div>
+                </div>
+              </div>
+            </div>`;
         });
         container.innerHTML = html;
       } catch (err) {
         console.error("Error loading offers:", err);
-        container.innerHTML = '<div class="col-span-3 text-red-500 py-10">Failed to load offers.</div>';
+        container.innerHTML = '<div class="col-span-3 text-center text-red-400 py-10">Failed to load offers.</div>';
       }
     }
 
-
-    async function loadDynamicFleet() {
-      const container = document.getElementById("dynamicFleetContainer");
-      if (!container) return;
-
-      // Override grid template to exactly 3 cols
-      container.className = "max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-10 px-6 text-left";
-
-      const html = `
-          <!-- Category 1: Economy -->
-          <div class="bg-white rounded-3xl overflow-hidden shadow-lg border border-gray-100 transform transition-all duration-500 hover:-translate-y-3 hover:shadow-2xl group flex flex-col cursor-pointer" onclick="window.location.href='economy.html'">
-              <div class="relative w-full overflow-hidden bg-gray-100" style="height: 190px;">
-                  <img src="eco/ECONOMY1.jpg" alt="Economy Cars" class="w-full h-full object-cover transform transition-transform duration-[1.5s] ease-out group-hover:scale-110">
-                  <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent flex flex-col justify-end p-6 opacity-90 transition-opacity duration-500 group-hover:opacity-100">
-                      <h3 class="text-4xl font-bold drop-shadow-lg tracking-wide text-white transform transition-transform duration-500 group-hover:-translate-y-1" style="font-family:'Cinzel', serif;">Economy</h3>
-                      <p class="text-xs font-bold tracking-[0.2em] uppercase mt-2 transform transition-transform duration-500 group-hover:-translate-y-1 opacity-90" style="color: #d4af37;">Smart â€¢ Efficient</p>
-                  </div>
-              </div>
-              <div class="p-8 flex flex-col flex-grow bg-white relative z-10">
-                  <p class="text-gray-500 mb-8 text-[15px] flex-grow leading-relaxed">Affordable, reliable, and comfortable vehicles perfectly suited for daily commutes and budget-friendly road trips.</p>
-                  <a href="economy.html" class="w-full py-4 rounded-xl text-white font-bold text-center shadow-md transform transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl flex items-center justify-center gap-3" style="background-color: #0c1824;">
-                      Book Economy <i class="fa-solid fa-arrow-right"></i>
-                  </a>
-              </div>
-          </div>
-
-          <!-- Category 2: Luxury -->
-          <div class="bg-white rounded-3xl overflow-hidden shadow-lg border border-gray-100 transform transition-all duration-500 hover:-translate-y-3 hover:shadow-2xl group flex flex-col cursor-pointer" onclick="window.location.href='luxury.html'">
-              <div class="relative w-full overflow-hidden bg-gray-100" style="height: 190px;">
-                  <img src="lux/bmw3.jpeg" alt="Luxury Cars" class="w-full h-full object-cover transform transition-transform duration-[1.5s] ease-out group-hover:scale-110">
-                  <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent flex flex-col justify-end p-6 opacity-90 transition-opacity duration-500 group-hover:opacity-100">
-                      <h3 class="text-4xl font-bold drop-shadow-lg tracking-wide text-white transform transition-transform duration-500 group-hover:-translate-y-1" style="font-family:'Cinzel', serif;">Luxury</h3>
-                      <p class="text-xs font-bold tracking-[0.2em] uppercase mt-2 transform transition-transform duration-500 group-hover:-translate-y-1 opacity-90" style="color: #d4af37;">Premium â€¢ Elegant</p>
-                  </div>
-              </div>
-              <div class="p-8 flex flex-col flex-grow bg-white relative z-10">
-                  <p class="text-gray-500 mb-8 text-[15px] flex-grow leading-relaxed">Experience ultimate comfort and status with our hand-picked selection of high-end luxury vehicles and premium sedans.</p>
-                  <a href="luxury.html" class="w-full py-4 rounded-xl text-white font-bold text-center shadow-md transform transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl flex items-center justify-center gap-3" style="background-color: #0c1824;">
-                      Book Luxury <i class="fa-solid fa-arrow-right"></i>
-                  </a>
-              </div>
-          </div>
-
-          <!-- Category 3: Electric -->
-          <div class="bg-white rounded-3xl overflow-hidden shadow-lg border border-gray-100 transform transition-all duration-500 hover:-translate-y-3 hover:shadow-2xl group flex flex-col cursor-pointer" onclick="window.location.href='electric.html'">
-              <div class="relative w-full overflow-hidden bg-gray-100" style="height: 190px;">
-                  <img src="ecar/EV.jpg" alt="Electric Cars" class="w-full h-full object-cover transform transition-transform duration-[1.5s] ease-out group-hover:scale-110">
-                  <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent flex flex-col justify-end p-6 opacity-90 transition-opacity duration-500 group-hover:opacity-100">
-                      <h3 class="text-4xl font-bold drop-shadow-lg tracking-wide text-white transform transition-transform duration-500 group-hover:-translate-y-1" style="font-family:'Cinzel', serif;">Electric</h3>
-                      <p class="text-xs font-bold tracking-[0.2em] uppercase mt-2 transform transition-transform duration-500 group-hover:-translate-y-1 opacity-90" style="color: #d4af37;">Green â€¢ Silent</p>
-                  </div>
-              </div>
-              <div class="p-8 flex flex-col flex-grow bg-white relative z-10">
-                  <p class="text-gray-500 mb-8 text-[15px] flex-grow leading-relaxed">Embrace the future of driving with ultra-silent, incredibly fast, and zero-emission electric vehicles.</p>
-                  <a href="electric.html" class="w-full py-4 rounded-xl text-white font-bold text-center shadow-md transform transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl flex items-center justify-center gap-3" style="background-color: #0c1824;">
-                      Book Electric <i class="fa-solid fa-arrow-right"></i>
-                  </a>
-              </div>
-          </div>
-      `;
-
-      container.innerHTML = html;
-    }
-
     loadDynamicOffers();
-    loadDynamicFleet();
   </script>
 
-  <script>
-    // Speedometer animation removed.
-  </script>
-
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
 </body>
 
 </html>

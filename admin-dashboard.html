@@ -2,114 +2,419 @@
 <html lang="en">
 
 <head>
-  <meta charset="UTF-8">
-  <title>Admin Dashboard | RideON</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RideON — Executive Bookings &amp; Fleet Ledger</title>
 
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tailwind + Fonts + FA -->
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Syne:wght@600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <!-- GSAP + Lenis + Supabase -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Lato:wght@300;400&display=swap"
-    rel="stylesheet">
-
   <style>
+    :root {
+      --bg-void: #05070b;
+      --bg-surface: #0b0f17;
+      --bg-card: #101622;
+      --gold: #e2be53;
+      --gold-soft: #f7e6ad;
+      --gold-deep: #9c7a1c;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
-      background: #F7F7E8;
-      font-family: 'Lato', sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(226, 190, 83, 0.1) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(59, 130, 246, 0.07) 0%, transparent 45%);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-syne {
+      font-family: 'Syne', sans-serif;
+    }
+
+    .font-serif-lux {
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    /* ================= FILM GRAIN & SCROLL LINE ================= */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    #scrollProgress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold-deep), var(--gold), #fff5d6);
+      z-index: 110;
+    }
+
+    /* ================= FLOATING PILL NAVBAR ================= */
+    .nav-shell {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 1360px;
+      z-index: 60;
+      background: rgba(11, 15, 23, 0.82);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 9999px;
+      padding: 12px 26px;
+    }
+
+    .nav-item {
+      color: rgba(248, 250, 252, 0.72);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      transition: color 0.3s ease;
+    }
+
+    .nav-item:hover,
+    .nav-item.active {
+      color: var(--gold);
+    }
+
+    /* ================= PANELS, KPI TILES & INPUTS ================= */
+    .cinema-panel {
+      background: linear-gradient(180deg, #131b2b 0%, #0b0f17 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 28px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.72);
+    }
+
+    .kpi-tile {
+      background: rgba(16, 22, 34, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 22px;
+      transition: transform 0.35s ease, border-color 0.35s ease;
+    }
+
+    .kpi-tile:hover {
+      transform: translateY(-4px);
+      border-color: rgba(226, 190, 83, 0.45);
+    }
+
+    .cinema-input {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      border-radius: 14px;
+      font-size: 13px;
+      transition: border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .cinema-input:focus {
+      outline: none;
+      border-color: var(--gold);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .filter-pill {
+      padding: 8px 16px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #94a3b8;
+      background: rgba(255, 255, 255, 0.03);
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+
+    .filter-pill:hover {
+      color: #ffffff;
+      border-color: rgba(226, 190, 83, 0.4);
+    }
+
+    .filter-pill.active {
+      background: linear-gradient(135deg, #f3d77c 0%, #d4af37 100%);
+      color: #05070b;
+      border-color: transparent;
+      box-shadow: 0 6px 18px rgba(226, 190, 83, 0.35);
+    }
+
+    /* Table Row Styling */
+    .ledger-row {
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      transition: background 0.25s ease;
+    }
+
+    .ledger-row:hover {
+      background: rgba(226, 190, 83, 0.05);
+    }
+
+    /* Toast */
+    #adminToast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      padding: 14px 22px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 13px;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 9999;
+      pointer-events: none;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #05070b;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #232d42;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--gold);
     }
   </style>
 </head>
 
-<body class="min-h-screen">
+<body>
+  <div class="film-grain"></div>
+  <div id="scrollProgress"></div>
 
-  <!-- NAVBAR -->
-  <header class="bg-white shadow px-10 py-4 flex justify-between items-center fixed top-0 w-full z-50">
-
-    <a href="javascript:void(0)" onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'" class="text-3xl font-bold" style="font-family:'Cinzel'">
-      <a href="javascript:void(0)" onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'" onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'" onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'"><div class="text-2xl font-bold" style="font-family:'Cinzel'">Ride<span class="text-gray-600">ON</span></div></a>
+  <!-- ================= FLOATING PILL NAVBAR ================= -->
+  <nav class="nav-shell flex items-center justify-between">
+    <a href="javascript:void(0)"
+      onclick="window.location.href = localStorage.getItem('userRole') === 'admin' ? 'admin-home.html' : 'home.html'"
+      class="flex items-center gap-3 group">
+      <div class="w-9 h-9 rounded-full flex items-center justify-center border border-yellow-500 border-opacity-40 bg-yellow-500 bg-opacity-10">
+        <i class="fa-solid fa-shield-halved text-sm" style="color: var(--gold);"></i>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <span class="text-xl font-extrabold tracking-[0.14em] text-white font-syne">
+          RIDE<span style="color: var(--gold);">ON</span>
+        </span>
+        <span class="hidden sm:inline-block text-[10px] font-extrabold uppercase tracking-[0.2em] px-2.5 py-0.5 rounded-full border border-yellow-500 border-opacity-35"
+          style="background: rgba(226,190,83,0.12); color: var(--gold-soft);">
+          Command
+        </span>
+      </div>
     </a>
 
-    <div class="flex items-center gap-6 font-semibold">
-      <a href="admin-users.html" class="text-gray-700 hover:text-[#114b72] transition">
-        Users
-      </a>
+    <div class="hidden md:flex items-center gap-8">
+      <a href="admin-home.html" class="nav-item">Control Center</a>
+      <a href="admin-dashboard.html" class="nav-item active">Bookings</a>
+      <a href="addcar.html" class="nav-item">Add Cars</a>
+      <a href="offer.html" class="nav-item">Offers</a>
+      <a href="admin-users.html" class="nav-item">Users</a>
+    </div>
 
-      <button onclick="logoutAdmin()" class="text-red-600 hover:underline">
-        Logout
+    <button onclick="logoutAdmin()"
+      class="px-4 py-2 rounded-full border border-red-500 border-opacity-35 bg-red-500 bg-opacity-10 hover:bg-red-500 hover:text-white text-red-400 text-xs font-bold uppercase tracking-wider transition flex items-center gap-2 cursor-pointer">
+      <span>Logout</span>
+      <i class="fas fa-sign-out-alt text-[11px]"></i>
+    </button>
+  </nav>
+
+  <!-- ================= MAIN CONTENT ================= -->
+  <main class="max-w-7xl mx-auto pt-32 pb-20 px-6 md:px-10">
+
+    <!-- PAGE HEADER -->
+    <div class="dash-reveal flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+      <div>
+        <span class="text-[10px] font-bold uppercase tracking-[0.28em]" style="color: var(--gold);">
+          Executive Fleet Ledger
+        </span>
+        <h1 class="font-syne text-4xl sm:text-5xl font-extrabold text-white mt-1.5">
+          All <span class="italic font-serif-lux font-normal text-5xl sm:text-6xl" style="color: var(--gold);">Bookings</span>
+        </h1>
+      </div>
+
+      <button onclick="loadBookings()"
+        class="self-start md:self-auto px-5 py-3 rounded-xl border border-white border-opacity-15 hover:border-yellow-400 bg-white bg-opacity-5 text-xs font-bold uppercase tracking-wider text-gray-200 hover:text-yellow-300 transition flex items-center gap-2 cursor-pointer">
+        <i class="fa-solid fa-rotate text-xs" style="color: var(--gold);"></i> Refresh Feed
       </button>
     </div>
 
-  </header>
-
-  <!-- CONTENT -->
-  <main class="pt-28 px-10">
-
-    <h1 class="text-4xl font-bold mb-8" style="font-family:'Cinzel'">
-      All Bookings
-    </h1>
-
-    <div class="bg-white rounded-xl shadow p-6 max-w-6xl overflow-x-auto">
-
-      <table class="w-full border-collapse">
-        <thead>
-          <tr class="bg-gray-100 text-left">
-            <th class="p-3">#</th>
-            <th class="p-3">Car</th>
-            <th class="p-3">User</th>
-            <th class="p-3">Start</th>
-            <th class="p-3">End</th>
-            <th class="p-3">Status</th>
-            <th class="p-3">Availability</th>
-
-
-          </tr>
-        </thead>
-
-        <tbody id="bookingTable">
-          <tr>
-            <td colspan="6" class="text-center text-gray-500 p-6">
-              Loading bookings...
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
+    <!-- LIVE KPI METRICS -->
+    <div class="dash-reveal grid grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
+      <div class="kpi-tile p-6">
+        <p class="text-[10px] uppercase tracking-[0.22em] text-gray-400">Total Reservations</p>
+        <p id="kpiTotal" class="font-syne text-3xl font-extrabold text-white mt-1.5">0</p>
+      </div>
+      <div class="kpi-tile p-6">
+        <p class="text-[10px] uppercase tracking-[0.22em] text-gray-400">Active On Road</p>
+        <p id="kpiActive" class="font-syne text-3xl font-extrabold text-red-400 mt-1.5">0</p>
+      </div>
+      <div class="kpi-tile p-6">
+        <p class="text-[10px] uppercase tracking-[0.22em] text-gray-400">Upcoming Trips</p>
+        <p id="kpiUpcoming" class="font-syne text-3xl font-extrabold mt-1.5" style="color: var(--gold);">0</p>
+      </div>
+      <div class="kpi-tile p-6">
+        <p class="text-[10px] uppercase tracking-[0.22em] text-gray-400">Paid &amp; Confirmed</p>
+        <p id="kpiSettled" class="font-syne text-3xl font-extrabold text-emerald-400 mt-1.5">0</p>
+      </div>
     </div>
 
+    <!-- LEDGER TABLE CARD -->
+    <div class="dash-reveal cinema-panel p-6 sm:p-8">
+
+      <!-- Search & Filter Toolbar -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 mb-6 border-b border-white border-opacity-10">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="setStatusFilter('all', this)" class="filter-pill active">All</button>
+          <button type="button" onclick="setStatusFilter('paid', this)" class="filter-pill">Paid</button>
+          <button type="button" onclick="setStatusFilter('confirmed', this)" class="filter-pill">Confirmed</button>
+          <button type="button" onclick="setStatusFilter('pending', this)" class="filter-pill">Pending</button>
+        </div>
+
+        <div class="relative w-full lg:w-80">
+          <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 text-xs"></i>
+          <input id="bookingSearchInput" type="text" placeholder="Filter by vehicle or customer email..."
+            class="cinema-input w-full pl-10 pr-4 py-2.5">
+        </div>
+      </div>
+
+      <!-- Responsive Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left">
+          <thead>
+            <tr class="text-[11px] font-bold uppercase tracking-[0.18em] text-gray-400 border-b border-white border-opacity-10">
+              <th class="p-4">#</th>
+              <th class="p-4">Vehicle</th>
+              <th class="p-4">Customer</th>
+              <th class="p-4">Pickup</th>
+              <th class="p-4">Dropoff</th>
+              <th class="p-4">Status</th>
+              <th class="p-4">Schedule State</th>
+              <th class="p-4 text-right">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody id="bookingTable" class="text-sm">
+            <tr>
+              <td colspan="8" class="text-center text-gray-400 p-10">
+                <i class="fa-solid fa-circle-notch fa-spin text-xl mb-2" style="color: var(--gold);"></i>
+                <p class="text-xs uppercase tracking-[0.22em]">Loading bookings...</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
   </main>
 
+  <!-- Toast -->
+  <div id="adminToast"></div>
+
   <script>
+    // Lenis Smooth Scroll & Progress
+    const lenis = new Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true
+    });
+    function raf(time) {
+      lenis.raf(time);
+      requestAnimationFrame(raf);
+    }
+    requestAnimationFrame(raf);
+
+    const scrollProgress = document.getElementById("scrollProgress");
+    window.addEventListener("scroll", () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (scrollProgress) {
+        scrollProgress.style.width = (docHeight > 0 ? (scrollTop / docHeight) * 100 : 0) + "%";
+      }
+    });
+
+    gsap.from(".dash-reveal", {
+      y: 26,
+      opacity: 0,
+      duration: 0.85,
+      stagger: 0.12,
+      ease: "power3.out"
+    });
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById("adminToast");
+      if (!toast) return;
+      toast.textContent = message;
+      toast.style.backgroundColor = isError ? "#dc2626" : "#e2be53";
+      toast.style.color = isError ? "#ffffff" : "#05070b";
+      toast.style.opacity = "1";
+      toast.style.transform = "translateY(0)";
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(20px)";
+      }, 3000);
+    }
+
     /* ================= SUPABASE ================= */
     const SUPABASE_URL = "https://ecuvhnvpajodymdibuwt.supabase.co";
-    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjdXZobnZwYWpvZHltZGlidXd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk5MjA0ODcsImV4cCI6MjA4NTQ5NjQ4N30.qJclkXxnYjPu7vSZD4MGyJch6n4pCjcd9HiD8hdM31g"
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjdXZobnZwYWpvZHltZGlidXd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk5MjA0ODcsImV4cCI6MjA4NTQ5NjQ4N30.qJclkXxnYjPu7vSZD4MGyJch6n4pCjcd9HiD8hdM31g";
 
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const supabaseClient = supabase.createClient(
-      SUPABASE_URL,
-      SUPABASE_KEY
-    );
+    let allBookingsCache = [];
+    let currentStatusFilter = "all";
 
-    /* ================= ADMIN GUARD ================= */
     /* ================= ADMIN GUARD ================= */
     async function checkAdmin() {
-      // 1. Get the currently logged-in user
       const { data: authData } = await supabaseClient.auth.getUser();
 
-      // 2. If nobody is logged in, kick them back to the main login page
       if (!authData.user) {
         window.location.href = "log.html";
         return;
       }
 
-      // 3. Check the role from the user_metadata (which was set during signup)
-      const role = authData.user.user_metadata.role || "user";
+      const role = authData.user.user_metadata?.role || localStorage.getItem("userRole") || "user";
 
-      // 4. If their role is NOT "admin", kick them to the regular home page
       if (role !== "admin") {
         alert("You do not have permission to view the admin dashboard.");
         window.location.href = "home.html";
       }
     }
-
 
     /* ================= LOAD BOOKINGS ================= */
     async function loadBookings() {
@@ -117,110 +422,171 @@
 
       const { data, error } = await supabaseClient
         .from("booking")
-        .select("car_id, car_name, user_email, pickup_date, pickup_time, drop_date, drop_time, status")
+        .select("id, car_id, car_name, user_email, pickup_date, pickup_time, drop_date, drop_time, status")
         .order("pickup_date", { ascending: true });
-
 
       if (error) {
         console.error(error);
         table.innerHTML = `
-      <tr>
-        <td colspan="6" class="text-center text-red-500 p-6">
-          Failed to load bookings
-        </td>
-      </tr>`;
+          <tr>
+            <td colspan="8" class="text-center text-red-400 p-8">
+              Failed to load bookings
+            </td>
+          </tr>`;
         return;
       }
 
-      if (!data || data.length === 0) {
+      allBookingsCache = data || [];
+      updateKPIs(allBookingsCache);
+      renderFilteredBookings();
+    }
+
+    function updateKPIs(bookings) {
+      const now = new Date();
+      let activeCount = 0;
+      let upcomingCount = 0;
+      let settledCount = 0;
+
+      bookings.forEach(b => {
+        const st = (b.status || "").toLowerCase();
+        if (st === "paid" || st === "confirmed") settledCount++;
+
+        if (b.pickup_date && b.pickup_time && b.drop_date && b.drop_time) {
+          const start = new Date(`${b.pickup_date}T${b.pickup_time}`);
+          const end = new Date(`${b.drop_date}T${b.drop_time}`);
+          if (now >= start && now <= end) activeCount++;
+          else if (now < start) upcomingCount++;
+        }
+      });
+
+      document.getElementById("kpiTotal").textContent = bookings.length;
+      document.getElementById("kpiActive").textContent = activeCount;
+      document.getElementById("kpiUpcoming").textContent = upcomingCount;
+      document.getElementById("kpiSettled").textContent = settledCount;
+    }
+
+    function setStatusFilter(status, btn) {
+      currentStatusFilter = status;
+      document.querySelectorAll(".filter-pill").forEach(p => p.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderFilteredBookings();
+    }
+
+    document.getElementById("bookingSearchInput").addEventListener("input", renderFilteredBookings);
+
+    function renderFilteredBookings() {
+      const table = document.getElementById("bookingTable");
+      const query = (document.getElementById("bookingSearchInput")?.value || "").toLowerCase().trim();
+
+      const filtered = allBookingsCache.filter(b => {
+        const st = (b.status || "pending").toLowerCase();
+        if (currentStatusFilter !== "all" && st !== currentStatusFilter) return false;
+        if (query) {
+          const car = (b.car_name || "").toLowerCase();
+          const email = (b.user_email || "").toLowerCase();
+          if (!car.includes(query) && !email.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
         table.innerHTML = `
-      <tr>
-        <td colspan="6" class="text-center text-gray-500 p-6">
-          No bookings yet
-        </td>
-      </tr>`;
+          <tr>
+            <td colspan="8" class="text-center text-gray-400 p-10">
+              No matching bookings found.
+            </td>
+          </tr>`;
         return;
       }
 
       table.innerHTML = "";
+      const now = new Date();
 
-      data.forEach((b, i) => {
+      filtered.forEach((b, i) => {
+        const status = (b.status || "pending").toLowerCase();
 
-        const status = b.status || "pending";
-
-        const now = new Date();
-
-        let availabilityText = "Available";
-        let availabilityColor = "text-green-600";
+        let availabilityText = "Completed / Available";
+        let availabilityClass = "text-emerald-400 bg-emerald-500 bg-opacity-10 border-emerald-500 border-opacity-25";
 
         if (b.pickup_date && b.pickup_time && b.drop_date && b.drop_time) {
-
           const start = new Date(`${b.pickup_date}T${b.pickup_time}`);
           const end = new Date(`${b.drop_date}T${b.drop_time}`);
 
           if (now >= start && now <= end) {
             availabilityText = "Currently Booked";
-            availabilityColor = "text-red-600";
+            availabilityClass = "text-red-400 bg-red-500 bg-opacity-15 border-red-500 border-opacity-30";
           } else if (now < start) {
             availabilityText = "Upcoming Booking";
-            availabilityColor = "text-yellow-600";
+            availabilityClass = "text-yellow-300 bg-yellow-500 bg-opacity-15 border-yellow-500 border-opacity-30";
           }
         }
 
-
+        const statusBadgeClass =
+          status === "paid" || status === "confirmed"
+            ? "bg-emerald-500 bg-opacity-15 text-emerald-300 border-emerald-500 border-opacity-30"
+            : "bg-yellow-500 bg-opacity-15 text-yellow-300 border-yellow-500 border-opacity-30";
 
         table.innerHTML += `
-    <tr class="border-t">
-      <td class="p-3">${i + 1}</td>
+          <tr class="ledger-row">
+            <td class="p-4 font-mono text-xs text-gray-400">${i + 1}</td>
 
-      <td class="p-3">${b.car_name || "-"}</td>
+            <td class="p-4 font-syne font-bold text-white">${b.car_name || "-"}</td>
 
-      <td class="p-3">${b.user_email || "-"}</td>
+            <td class="p-4 text-gray-300 text-xs sm:text-sm">${b.user_email || "-"}</td>
 
-      <td class="p-3">
-        ${b.pickup_date}<br>
-        <span class="text-sm text-gray-500">${b.pickup_time}</span>
-      </td>
+            <td class="p-4">
+              <span class="font-semibold text-white block">${b.pickup_date || "-"}</span>
+              <span class="text-xs text-gray-400">${b.pickup_time || ""}</span>
+            </td>
 
-      <td class="p-3">
-        ${b.drop_date}<br>
-        <span class="text-sm text-gray-500">${b.drop_time}</span>
-      </td>
+            <td class="p-4">
+              <span class="font-semibold text-white block">${b.drop_date || "-"}</span>
+              <span class="text-xs text-gray-400">${b.drop_time || ""}</span>
+            </td>
 
-      <td class="p-3">
-        <span class="px-3 py-1 rounded-full text-sm
-          ${status === "confirmed"
-            ? "bg-green-100 text-green-700"
-            : "bg-yellow-100 text-yellow-700"}">
-          ${status}
-        </span>
-      </td>
+            <td class="p-4">
+              <span class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border ${statusBadgeClass}">
+                ${status}
+              </span>
+            </td>
 
-      <td class="p-3">
-        <span class="${availabilityColor} font-semibold">
-  ${availabilityText}
-</span>
+            <td class="p-4">
+              <span class="px-3 py-1 rounded-full text-[11px] font-semibold border ${availabilityClass}">
+                ${availabilityText}
+              </span>
+            </td>
 
-      </td>
-    </tr>
-  `;
+            <td class="p-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-2">
+                ${status !== "confirmed" && status !== "paid" ? `
+                  <button onclick="confirmBooking('${b.id}')" title="Confirm Booking"
+                    class="w-8 h-8 rounded-lg bg-emerald-500 bg-opacity-15 hover:bg-emerald-500 text-emerald-300 hover:text-black border border-emerald-500 border-opacity-30 transition flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-check text-xs"></i>
+                  </button>` : ""}
+                <button onclick="deleteBooking('${b.id}')" title="Delete Booking"
+                  class="w-8 h-8 rounded-lg bg-red-500 bg-opacity-15 hover:bg-red-500 text-red-400 hover:text-white border border-red-500 border-opacity-30 transition flex items-center justify-center cursor-pointer">
+                  <i class="fa-solid fa-trash text-xs"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
       });
     }
 
-
     /* ================= CONFIRM BOOKING ================= */
     async function confirmBooking(id) {
-
       const { error } = await supabaseClient
         .from("booking")
         .update({ status: "confirmed" })
         .eq("id", id);
 
       if (error) {
-        alert("Failed to confirm booking");
+        showToast("Failed to confirm booking", true);
         return;
       }
 
+      showToast("Booking confirmed!");
       loadBookings();
     }
 
@@ -235,18 +601,20 @@
         .eq("id", id);
 
       if (error) {
-        alert("Failed to delete booking");
+        showToast("Failed to delete booking", true);
         return;
       }
 
+      showToast("Booking deleted.");
       loadBookings();
     }
 
     /* ================= LOGOUT ================= */
     async function logoutAdmin() {
       await supabaseClient.auth.signOut();
-localStorage.removeItem('userRole');
-      window.location.href = "admin-login.html";
+      localStorage.removeItem("userRole");
+      sessionStorage.clear();
+      window.location.href = "log.html";
     }
 
     /* ================= INIT ================= */
@@ -255,7 +623,6 @@ localStorage.removeItem('userRole');
       await loadBookings();
     })();
   </script>
-
 
 </body>
 

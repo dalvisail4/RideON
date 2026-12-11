@@ -4,124 +4,702 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Admin Landing | RideON</title>
+  <title>RideON — Executive Admin Command Center</title>
 
+  <!-- Tailwind + Fonts + FA -->
   <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Lato:wght@300;400&display=swap"
-    rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Syne:wght@600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <!-- GSAP + ScrollTrigger + Lenis + Supabase -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <style>
     :root {
-      --bg: #b2bd14cf;
-      --gold: #c6c899;
-      --muted: #293918;
-      --card: #dddfae;
-      --contrast: #33450d;
+      --bg-void: #05070b;
+      --bg-surface: #0b0f17;
+      --bg-card: #101622;
+      --gold: #e2be53;
+      --gold-soft: #f7e6ad;
+      --gold-deep: #9c7a1c;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html.lenis,
+    html.lenis body {
+      height: auto;
+    }
+
+    .lenis.lenis-smooth {
+      scroll-behavior: auto !important;
     }
 
     body {
-      font-family: 'Lato', sans-serif;
-      background: var(--bg);
-      color: var(--contrast);
       margin: 0;
+      padding: 0;
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
       overflow-x: hidden;
       opacity: 0;
-      transition: 0.3s ease-in-out;
+      transition: opacity 0.35s ease-in-out;
+      -webkit-font-smoothing: antialiased;
     }
 
     body.ready {
       opacity: 1;
     }
 
-    h1,
-    h2,
-    h3 {
-      font-family: 'Cinzel', serif
+    .font-syne {
+      font-family: 'Syne', sans-serif;
     }
 
-    a,
-    nav a {
-      color: var(--contrast)
+    .font-serif-lux {
+      font-family: 'Cormorant Garamond', serif;
     }
 
-    .muted {
-      color: var(--muted)
+    /* ================= AMBIENT CURSOR GLOW & FILM GRAIN ================= */
+    #cursorGlow {
+      position: fixed;
+      width: 440px;
+      height: 440px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(226, 190, 83, 0.1) 0%, transparent 68%);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 5;
     }
 
-    nav {
-      backdrop-filter: blur(6px)
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    #scrollProgress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold-deep), var(--gold), #fff5d6);
+      box-shadow: 0 0 16px rgba(226, 190, 83, 0.9);
+      z-index: 110;
+    }
+
+    /* ================= CINEMA SHUTTER LOADER ================= */
+    #cinematicLoader {
+      position: fixed;
+      inset: 0;
+      background: #030407;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .shutter-line {
+      width: 0%;
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      margin-top: 18px;
+    }
+
+    /* ================= FLOATING PILL NAVBAR ================= */
+    .nav-shell {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 1360px;
+      z-index: 60;
+      background: rgba(11, 15, 23, 0.72);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 9999px;
+      padding: 12px 26px;
+      transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .nav-shell.scrolled {
+      top: 10px;
+      background: rgba(5, 7, 11, 0.94);
+      border-color: rgba(226, 190, 83, 0.28);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    }
+
+    .nav-item {
+      position: relative;
+      color: rgba(248, 250, 252, 0.75);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      transition: color 0.3s ease;
+    }
+
+    .nav-item::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: -5px;
+      width: 0%;
+      height: 1.5px;
+      background: var(--gold);
+      transform: translateX(-50%);
+      transition: width 0.3s ease;
+    }
+
+    .nav-item:hover {
+      color: var(--gold);
+    }
+
+    .nav-item:hover::after {
+      width: 100%;
+    }
+
+    /* ================= HERO ORBIT & KEN BURNS ================= */
+    @keyframes kenBurnsSlow {
+      0% { transform: scale(1.03); }
+      100% { transform: scale(1.13); }
+    }
+
+    .hero-ken-burns {
+      animation: kenBurnsSlow 16s ease-in-out infinite alternate;
+    }
+
+    .anamorphic-beam {
+      position: absolute;
+      left: 50%;
+      top: 48%;
+      transform: translate(-50%, -50%);
+      width: 88vw;
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent 0%, rgba(226, 190, 83, 0.15) 25%, rgba(255, 244, 204, 0.8) 50%, rgba(226, 190, 83, 0.15) 75%, transparent 100%);
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .mask-line {
+      overflow: hidden;
+      display: block;
+    }
+
+    .mask-line > span {
+      display: block;
+    }
+
+    /* ================= COMMAND CARDS & 3D TILT ================= */
+    .tilt-stage {
+      perspective: 1000px;
+    }
+
+    .command-card {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, #131b2b 0%, #0b0f17 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 26px;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.45s ease;
+      transform-style: preserve-3d;
+    }
+
+    .command-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -130%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+      transform: skewX(-20deg);
+      transition: left 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .command-card:hover::after {
+      left: 160%;
+    }
+
+    .command-card:hover {
+      border-color: rgba(226, 190, 83, 0.52);
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.82);
+    }
+
+    /* Stat Glass Tile */
+    .stat-tile {
+      position: relative;
+      overflow: hidden;
+      background: rgba(16, 22, 34, 0.65);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 22px;
+      transition: transform 0.35s ease, border-color 0.35s ease;
+    }
+
+    .stat-tile:hover {
+      transform: translateY(-4px);
+      border-color: rgba(226, 190, 83, 0.45);
+    }
+
+    /* Gold Cinema Button */
+    .btn-gold-cinema {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #f3d77c 0%, #d4af37 55%, #a17e1b 100%);
+      color: #05070b;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+    }
+
+    .btn-gold-cinema::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+      transform: skewX(-22deg);
+      transition: left 0.75s ease;
+    }
+
+    .btn-gold-cinema:hover::after {
+      left: 150%;
+    }
+
+    .btn-gold-cinema:hover {
+      box-shadow: 0 14px 36px rgba(226, 190, 83, 0.45);
+    }
+
+    .btn-glass-outline {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      transition: all 0.3s ease;
+    }
+
+    .btn-glass-outline:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--gold);
+      color: var(--gold-soft);
+    }
+
+    /* Kinetic Marquee */
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marqueeScroll 30s linear infinite;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #05070b;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #232d42;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--gold);
     }
   </style>
 </head>
 
 <body>
+  <!-- AMBIENT SPOTLIGHT, FILM GRAIN & SCROLL PROGRESS -->
+  <div id="cursorGlow"></div>
+  <div class="film-grain"></div>
+  <div id="scrollProgress"></div>
 
-  <nav class="fixed top-0 left-0 w-full z-50 bg-white shadow-md border-b">
-    <div class="w-full grid grid-cols-3 items-center px-4 py-4">
-
-      <div class="flex justify-start items-center">
-        <div class="text-2xl font-bold" style="font-family:'Cinzel'">
-          Ride<span class="text-gray-600">ON</span> <span
-            class="text-xs text-red-600 ml-2 font-sans tracking-widest px-2 py-1 bg-red-100 rounded-md">ADMIN
-            PANEL</span>
-        </div>
-      </div>
-
-      <div class="flex justify-center">
-        <ul class="hidden md:flex items-center space-x-8 text-lg font-bold">
-          <li><a href="offer.html" class="hover:text-[#114b72] transition">Offers</a></li>
-          <li><a href="admin-dashboard.html" class="hover:text-[#114b72] transition">Dashboard</a></li>
-          <li><a href="addcar.html" class="hover:text-[#114b72] transition">Add Cars</a></li>
-          <li><a href="admin-users.html" class="hover:text-[#114b72] transition">Users</a></li>
-        </ul>
-      </div>
-
-      <div class="flex justify-end items-center gap-4">
-        <button onclick="adminLogout()" class="text-red-600 font-bold hover:underline bg-red-50 px-4 py-2 rounded-lg">
-          Logout <i class="fas fa-sign-out-alt ml-1"></i>
-        </button>
-      </div>
+  <!-- ================= CINEMA SHUTTER LOADER ================= -->
+  <div id="cinematicLoader">
+    <p class="text-[10px] uppercase tracking-[0.42em] text-gray-400 mb-3">Executive Access Verified</p>
+    <div class="text-4xl md:text-5xl font-extrabold tracking-[0.22em] text-white font-syne">
+      RIDE<span style="color: var(--gold);">ON</span>
     </div>
+    <div id="shutterLine" class="shutter-line max-w-xs"></div>
+  </div>
+
+  <!-- ================= FLOATING PILL NAVBAR ================= -->
+  <nav id="mainNav" class="nav-shell flex items-center justify-between">
+    <a href="admin-home.html" class="flex items-center gap-3 group">
+      <div class="w-9 h-9 rounded-full flex items-center justify-center border border-yellow-500 border-opacity-40 bg-yellow-500 bg-opacity-10 group-hover:scale-105 transition">
+        <i class="fa-solid fa-shield-halved text-sm" style="color: var(--gold);"></i>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <span class="text-xl font-extrabold tracking-[0.14em] text-white font-syne">
+          RIDE<span style="color: var(--gold);">ON</span>
+        </span>
+        <span class="hidden sm:inline-block text-[10px] font-extrabold uppercase tracking-[0.2em] px-2.5 py-0.5 rounded-full border border-yellow-500 border-opacity-35"
+          style="background: rgba(226,190,83,0.12); color: var(--gold-soft);">
+          Command
+        </span>
+      </div>
+    </a>
+
+    <ul class="hidden md:flex items-center space-x-8">
+      <li><a href="admin-dashboard.html" class="nav-item">Dashboard</a></li>
+      <li><a href="addcar.html" class="nav-item">Add Cars</a></li>
+      <li><a href="offer.html" class="nav-item">Offers</a></li>
+      <li><a href="admin-users.html" class="nav-item">Users</a></li>
+    </ul>
+
+    <button onclick="adminLogout()"
+      class="px-4 py-2 rounded-full border border-red-500 border-opacity-35 bg-red-500 bg-opacity-10 hover:bg-red-500 hover:text-white text-red-400 text-xs font-bold uppercase tracking-wider transition flex items-center gap-2 cursor-pointer">
+      <span>Logout</span>
+      <i class="fas fa-sign-out-alt text-[11px]"></i>
+    </button>
   </nav>
 
-  <!-- HERO -->
-  <section class="relative flex items-center justify-center text-center min-h-screen pt-20"
-    style="background-image:url('https://images.unsplash.com/photo-1605559424843-3a477d8e5f2b?auto=format&fit=crop&w=2000&q=80'); background-size:cover; background-position:center;">
+  <!-- ================= WIDESCREEN EXECUTIVE HERO ================= -->
+  <section class="relative pt-36 pb-20 px-6 md:px-12 overflow-hidden border-b border-white border-opacity-10">
+    <!-- Ken Burns Scenic Backdrop -->
+    <div id="adminHeroBg" class="hero-ken-burns absolute inset-0 bg-cover bg-center opacity-35"
+      style="background-image: url('https://images.unsplash.com/photo-1605559424843-3a477d8e5f2b?auto=format&fit=crop&w=2000&q=85');"></div>
     <div class="absolute inset-0"
-      style="background:linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255,255,255,0.9));"></div>
-    <div class="relative z-10 max-w-3xl px-4 py-24">
-      <h1 class="text-4xl md:text-6xl font-bold mb-4" style="color:var(--contrast)">Welcome to Admin Portal</h1>
-      <p class="muted text-lg md:text-xl mb-6">Manage fleet inventory, bookings, users, and exclusive offers safely from
-        your control center.</p>
+      style="background: radial-gradient(circle at 50% 25%, rgba(5,7,11,0.3) 0%, rgba(5,7,11,0.92) 72%, #05070b 100%);">
+    </div>
+    <div class="anamorphic-beam"></div>
 
-      <div class="flex gap-4 justify-center mt-8">
+    <div class="relative z-10 max-w-6xl mx-auto text-center">
+      <div class="hero-stagger inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-yellow-500 border-opacity-30 bg-white bg-opacity-5 text-[11px] uppercase tracking-[0.28em] mb-6"
+        style="color: var(--gold-soft);">
+        <span class="w-2 h-2 rounded-full animate-ping" style="background: var(--gold);"></span>
+        Executive Operations &bull; Live Database Sync
+      </div>
+
+      <h1 class="font-syne text-4xl sm:text-6xl lg:text-7xl font-extrabold text-white leading-tight mb-5">
+        <span class="mask-line"><span class="hero-title-line">RideON</span></span>
+        <span class="mask-line">
+          <span class="hero-title-line italic font-serif-lux font-normal text-5xl sm:text-7xl lg:text-8xl" style="color: var(--gold);">
+            Control Center
+          </span>
+        </span>
+      </h1>
+
+      <p class="hero-stagger text-gray-300 text-base sm:text-xl font-light max-w-2xl mx-auto leading-relaxed mb-10">
+        Orchestrate fleet inventory, monitor live bookings, manage member accounts, and publish seasonal promotional privileges.
+      </p>
+
+      <!-- Magnetic Quick Actions -->
+      <div class="hero-stagger flex flex-wrap items-center justify-center gap-4 mb-14">
         <a href="admin-dashboard.html"
-          class="px-8 py-3 bg-[#114b72] text-black rounded-full font-bold shadow-lg hover:shadow-xl hover:bg-[#0d3b5a] transition">
-          View Dashboard
+          class="btn-gold-cinema magnetic-btn px-8 py-4 rounded-2xl text-xs inline-flex items-center gap-3 shadow-xl">
+          <i class="fa-solid fa-chart-line"></i> Open Analytics Dashboard
         </a>
         <a href="addcar.html"
-          class="px-8 py-3 bg-white text-[#114b72] border-2 border-[#114b72] rounded-full font-bold shadow-lg hover:bg-gray-50 transition">
-          Add New Car
+          class="btn-glass-outline magnetic-btn px-8 py-4 rounded-2xl text-xs inline-flex items-center gap-3">
+          <i class="fa-solid fa-plus" style="color: var(--gold);"></i> Add New Vehicle
+        </a>
+      </div>
+
+      <!-- Live Telemetry Metrics Strip -->
+      <div class="hero-stagger grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto">
+        <div class="stat-tile p-5">
+          <p class="text-[10px] uppercase tracking-[0.22em] text-gray-400">Active Fleet</p>
+          <p id="statCars" class="font-syne text-3xl font-extrabold text-white mt-1">0</p>
+        </div>
+        <div class="stat-tile p-5">
+          <p class="text-[10px] uppercase tracking-[0.22em] text-gray-400">Total Bookings</p>
+          <p id="statBookings" class="font-syne text-3xl font-extrabold mt-1" style="color: var(--gold);">0</p>
+        </div>
+        <div class="stat-tile p-5">
+          <p class="text-[10px] uppercase tracking-[0.22em] text-gray-400">Registered Users</p>
+          <p id="statUsers" class="font-syne text-3xl font-extrabold text-white mt-1">0</p>
+        </div>
+        <div class="stat-tile p-5">
+          <p class="text-[10px] uppercase tracking-[0.22em] text-gray-400">Live Offers</p>
+          <p id="statOffers" class="font-syne text-3xl font-extrabold text-emerald-400 mt-1">0</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= LIVE TELEMETRY TICKER ================= -->
+  <div class="py-3.5 border-b border-yellow-500 border-opacity-15 overflow-hidden" style="background-color: #090d16;">
+    <div class="marquee-track flex items-center gap-12 text-[11px] font-bold tracking-[0.26em] uppercase text-gray-400">
+      <span>Supabase Realtime Sync</span><span style="color: var(--gold);">&#9670;</span>
+      <span>Fleet Inventory Control</span><span style="color: var(--gold);">&#9670;</span>
+      <span>Biometric Verification Audit</span><span style="color: var(--gold);">&#9670;</span>
+      <span>Dynamic Offer Engine</span><span style="color: var(--gold);">&#9670;</span>
+      <span>Live GPS Dispatch</span><span style="color: var(--gold);">&#9670;</span>
+      <span>Supabase Realtime Sync</span><span style="color: var(--gold);">&#9670;</span>
+      <span>Fleet Inventory Control</span><span style="color: var(--gold);">&#9670;</span>
+      <span>Biometric Verification Audit</span><span style="color: var(--gold);">&#9670;</span>
+      <span>Dynamic Offer Engine</span><span style="color: var(--gold);">&#9670;</span>
+      <span>Live GPS Dispatch</span><span style="color: var(--gold);">&#9670;</span>
+    </div>
+  </div>
+
+  <!-- ================= QUICK OPERATIONS MODULE GRID ================= -->
+  <section class="py-24 px-6 md:px-12 border-b border-white border-opacity-5" style="background: var(--bg-surface);">
+    <div class="max-w-7xl mx-auto">
+      <div class="gsap-reveal mb-12">
+        <span class="text-[10px] font-bold uppercase tracking-[0.28em]" style="color: var(--gold);">
+          01 / Administrative Modules
+        </span>
+        <h2 class="font-syne text-3xl sm:text-4xl font-extrabold text-white mt-1.5">
+          Fleet &amp; System Operations
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 tilt-stage">
+        <!-- Module 1: Dashboard -->
+        <a href="admin-dashboard.html" class="gsap-reveal tilt-card command-card p-7 flex flex-col justify-between group">
+          <div>
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center mb-5 text-lg transition-transform duration-300 group-hover:scale-110"
+              style="background: rgba(226,190,83,0.14); color: var(--gold);">
+              <i class="fa-solid fa-gauge-high"></i>
+            </div>
+            <h3 class="font-syne text-xl font-bold text-white mb-2">Bookings &amp; Revenue</h3>
+            <p class="text-xs text-gray-400 leading-relaxed">
+              Inspect reservations, verify driver ID documents, and track payment settlements.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-white border-opacity-10 flex items-center justify-between text-xs font-bold uppercase tracking-wider"
+            style="color: var(--gold);">
+            <span>Launch</span>
+            <i class="fa-solid fa-arrow-right group-hover:translate-x-1.5 transition-transform"></i>
+          </div>
+        </a>
+
+        <!-- Module 2: Add Cars -->
+        <a href="addcar.html" class="gsap-reveal tilt-card command-card p-7 flex flex-col justify-between group">
+          <div>
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center mb-5 text-lg transition-transform duration-300 group-hover:scale-110"
+              style="background: rgba(226,190,83,0.14); color: var(--gold);">
+              <i class="fa-solid fa-car-side"></i>
+            </div>
+            <h3 class="font-syne text-xl font-bold text-white mb-2">Fleet Inventory</h3>
+            <p class="text-xs text-gray-400 leading-relaxed">
+              Publish new Luxury, Electric, or Economy vehicles with hourly pricing and specs.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-white border-opacity-10 flex items-center justify-between text-xs font-bold uppercase tracking-wider"
+            style="color: var(--gold);">
+            <span>Manage Cars</span>
+            <i class="fa-solid fa-arrow-right group-hover:translate-x-1.5 transition-transform"></i>
+          </div>
+        </a>
+
+        <!-- Module 3: Offers -->
+        <a href="offer.html" class="gsap-reveal tilt-card command-card p-7 flex flex-col justify-between group">
+          <div>
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center mb-5 text-lg transition-transform duration-300 group-hover:scale-110"
+              style="background: rgba(226,190,83,0.14); color: var(--gold);">
+              <i class="fa-solid fa-tags"></i>
+            </div>
+            <h3 class="font-syne text-xl font-bold text-white mb-2">Promotional Offers</h3>
+            <p class="text-xs text-gray-400 leading-relaxed">
+              Create or update seasonal discount campaigns displayed live on the homepage.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-white border-opacity-10 flex items-center justify-between text-xs font-bold uppercase tracking-wider"
+            style="color: var(--gold);">
+            <span>Edit Offers</span>
+            <i class="fa-solid fa-arrow-right group-hover:translate-x-1.5 transition-transform"></i>
+          </div>
+        </a>
+
+        <!-- Module 4: Users -->
+        <a href="admin-users.html" class="gsap-reveal tilt-card command-card p-7 flex flex-col justify-between group">
+          <div>
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center mb-5 text-lg transition-transform duration-300 group-hover:scale-110"
+              style="background: rgba(226,190,83,0.14); color: var(--gold);">
+              <i class="fa-solid fa-users"></i>
+            </div>
+            <h3 class="font-syne text-xl font-bold text-white mb-2">Member Directory</h3>
+            <p class="text-xs text-gray-400 leading-relaxed">
+              View registered RideON members, verify account roles, and audit user activity.
+            </p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-white border-opacity-10 flex items-center justify-between text-xs font-bold uppercase tracking-wider"
+            style="color: var(--gold);">
+            <span>View Users</span>
+            <i class="fa-solid fa-arrow-right group-hover:translate-x-1.5 transition-transform"></i>
+          </div>
         </a>
       </div>
     </div>
   </section>
 
-  <!-- OFFERS DYNAMIC -->
-  <section id="offers" class="py-16 bg-white text-center">
-    <h2 class="text-3xl md:text-4xl mb-10">Exclusive Offers Management</h2>
-    <div id="dynamicOffersContainer" class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
-      <div class="col-span-3 text-gray-500 py-10">Loading live offers from database...</div>
+  <!-- ================= LIVE EXCLUSIVE OFFERS SHOWCASE ================= -->
+  <section id="offers" class="py-24 px-6 md:px-12">
+    <div class="max-w-7xl mx-auto">
+      <div class="gsap-reveal flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-14">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-[0.28em]" style="color: var(--gold);">
+            02 / Active Promotions
+          </span>
+          <h2 class="font-syne text-3xl sm:text-4xl font-extrabold text-white mt-1.5">
+            Exclusive Offers Management
+          </h2>
+        </div>
+        <a href="offer.html"
+          class="btn-gold-cinema magnetic-btn px-6 py-3 rounded-xl text-xs inline-flex items-center gap-2 self-start sm:self-auto">
+          <i class="fa-solid fa-pen-to-square"></i> Manage Offers
+        </a>
+      </div>
+
+      <div id="dynamicOffersContainer" class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="col-span-3 text-center text-gray-400 py-12">
+          <i class="fa-solid fa-circle-notch fa-spin text-2xl mb-3" style="color: var(--gold);"></i>
+          <p class="text-xs uppercase tracking-[0.24em]">Loading live offers from database...</p>
+        </div>
+      </div>
     </div>
   </section>
 
-  <footer class="py-12 bg-gray-50 text-center border-t border-gray-200">
-    <p class="text-sm text-gray-400 font-semibold uppercase tracking-widest">&copy; 2025 RideON Admin Systems</p>
+  <!-- ================= FOOTER ================= -->
+  <footer class="py-12 px-6 border-t border-white border-opacity-10 text-center">
+    <p class="text-xs text-gray-500 font-semibold uppercase tracking-[0.25em]">
+      &copy; 2026 RideON Executive Admin Systems
+    </p>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    const supabaseClient = supabase.createClient("https://ecuvhnvpajodymdibuwt.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjdXZobnZwYWpvZHltZGlidXd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk5MjA0ODcsImV4cCI6MjA4NTQ5NjQ4N30.qJclkXxnYjPu7vSZD4MGyJch6n4pCjcd9HiD8hdM31g");
+    gsap.registerPlugin(ScrollTrigger);
+
+    // 1. LENIS ULTRA-SMOOTH SCROLLING
+    const lenis = new Lenis({
+      duration: 1.2,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true
+    });
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add((time) => lenis.raf(time * 1000));
+    gsap.ticker.lagSmoothing(0);
+
+    // Cursor Ambient Spotlight
+    const cursorGlow = document.getElementById("cursorGlow");
+    window.addEventListener("mousemove", (e) => {
+      if (cursorGlow) {
+        cursorGlow.style.left = e.clientX + "px";
+        cursorGlow.style.top = e.clientY + "px";
+      }
+    });
+
+    // Scroll Progress & Navbar Pill State
+    const scrollProgress = document.getElementById("scrollProgress");
+    const mainNav = document.getElementById("mainNav");
+    window.addEventListener("scroll", () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (scrollProgress) {
+        scrollProgress.style.width = (docHeight > 0 ? (scrollTop / docHeight) * 100 : 0) + "%";
+      }
+      if (mainNav) {
+        mainNav.classList.toggle("scrolled", scrollTop > 35);
+      }
+    });
+
+    // Magnetic Buttons
+    document.querySelectorAll(".magnetic-btn").forEach((btn) => {
+      btn.addEventListener("mousemove", (e) => {
+        const rect = btn.getBoundingClientRect();
+        const x = e.clientX - rect.left - rect.width / 2;
+        const y = e.clientY - rect.top - rect.height / 2;
+        gsap.to(btn, { x: x * 0.2, y: y * 0.2, duration: 0.3, ease: "power2.out" });
+      });
+      btn.addEventListener("mouseleave", () => {
+        gsap.to(btn, { x: 0, y: 0, duration: 0.5, ease: "elastic.out(1, 0.4)" });
+      });
+    });
+
+    // 3D Tilt Effect on Operation Cards
+    document.querySelectorAll(".tilt-card").forEach((card) => {
+      card.addEventListener("mousemove", (e) => {
+        const rect = card.getBoundingClientRect();
+        const relX = (e.clientX - rect.left) / rect.width - 0.5;
+        const relY = (e.clientY - rect.top) / rect.height - 0.5;
+        gsap.to(card, {
+          rotateY: relX * 8,
+          rotateX: -relY * 8,
+          y: -6,
+          duration: 0.35,
+          ease: "power2.out"
+        });
+      });
+      card.addEventListener("mouseleave", () => {
+        gsap.to(card, {
+          rotateY: 0,
+          rotateX: 0,
+          y: 0,
+          duration: 0.6,
+          ease: "power3.out"
+        });
+      });
+    });
+
+    // Scroll Reveal Choreography
+    gsap.utils.toArray(".gsap-reveal").forEach((el, idx) => {
+      gsap.from(el, {
+        y: 36,
+        opacity: 0,
+        duration: 0.9,
+        delay: (idx % 4) * 0.08,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: el,
+          start: "top 88%",
+          toggleActions: "play none none none"
+        }
+      });
+    });
+
+    // Animated Counter Helper
+    function animateMetric(elId, targetVal) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      const obj = { val: 0 };
+      gsap.to(obj, {
+        val: targetVal,
+        duration: 1.6,
+        ease: "power2.out",
+        onUpdate: () => {
+          el.textContent = Math.round(obj.val);
+        }
+      });
+    }
+
+    // 2. SUPABASE CLIENT & ADMIN AUTH
+    const supabaseClient = supabase.createClient(
+      "https://ecuvhnvpajodymdibuwt.supabase.co",
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVjdXZobnZwYWpvZHltZGlidXd0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk5MjA0ODcsImV4cCI6MjA4NTQ5NjQ4N30.qJclkXxnYjPu7vSZD4MGyJch6n4pCjcd9HiD8hdM31g"
+    );
 
     async function checkAdmin() {
       const { data: { user } } = await supabaseClient.auth.getUser();
@@ -131,7 +709,7 @@
         return;
       }
 
-      const role = user.user_metadata?.role || "user";
+      const role = user.user_metadata?.role || localStorage.getItem("userRole") || "user";
 
       if (role !== "admin") {
         alert("Unauthorized access. Admin profile required.");
@@ -140,22 +718,71 @@
       }
 
       document.body.classList.add("ready");
+
+      // Opening Curtain & Hero Reveal
+      const introTl = gsap.timeline();
+      introTl
+        .to("#shutterLine", { width: "100%", duration: 0.65, ease: "power3.inOut" })
+        .to("#cinematicLoader", {
+          yPercent: -100,
+          duration: 0.85,
+          ease: "power4.inOut",
+          onComplete: () => {
+            const loader = document.getElementById("cinematicLoader");
+            if (loader) loader.style.display = "none";
+          }
+        })
+        .from(".hero-title-line", {
+          yPercent: 115,
+          duration: 0.95,
+          stagger: 0.12,
+          ease: "power4.out"
+        }, "-=0.4")
+        .from(".hero-stagger", {
+          y: 24,
+          opacity: 0,
+          duration: 0.8,
+          stagger: 0.1,
+          ease: "power3.out"
+        }, "-=0.65");
     }
 
     async function adminLogout() {
       await supabaseClient.auth.signOut();
-      localStorage.removeItem('userRole');
+      localStorage.removeItem("userRole");
+      sessionStorage.clear();
       window.location.replace("log.html");
+    }
+
+    async function loadLiveStats() {
+      try {
+        const [carsRes, bookingsRes, usersRes, offersRes] = await Promise.all([
+          supabaseClient.from("cars").select("id", { count: "exact", head: true }),
+          supabaseClient.from("booking").select("id", { count: "exact", head: true }),
+          supabaseClient.from("users").select("id", { count: "exact", head: true }),
+          supabaseClient.from("offers").select("id", { count: "exact", head: true })
+        ]);
+
+        animateMetric("statCars", carsRes.count ?? 0);
+        animateMetric("statBookings", bookingsRes.count ?? 0);
+        animateMetric("statUsers", usersRes.count ?? 0);
+        animateMetric("statOffers", offersRes.count ?? 0);
+      } catch (e) {
+        console.warn("Stats load warning:", e);
+      }
     }
 
     async function loadDynamicOffers() {
       const container = document.getElementById("dynamicOffersContainer");
       if (!container) return;
 
-      const { data, error } = await supabaseClient.from("offers").select("*").order("created_at", { ascending: false });
+      const { data, error } = await supabaseClient
+        .from("offers")
+        .select("*")
+        .order("created_at", { ascending: false });
 
       if (error || !data || data.length === 0) {
-        container.innerHTML = `<div class="col-span-3 text-center text-gray-500 py-10">No special offers available right now.</div>`;
+        container.innerHTML = `<div class="col-span-3 text-center text-gray-400 py-10">No special offers available right now.</div>`;
         return;
       }
 
@@ -167,24 +794,47 @@
         else if (offer.category === "electric") targetPage = "electric.html";
 
         container.innerHTML += `
-        <div class="relative w-full h-[420px] rounded-xl overflow-hidden shadow-2xl">
-            <img src="${offer.image_url}" class="w-full h-full object-cover" onerror="this.src='https://via.placeholder.com/400?text=No+Image'">
-            <div class="absolute inset-0 bg-black bg-opacity-40"></div>
-            <div class="absolute top-6 left-6 bg-transparent border-2 border-white px-4 py-3 rounded-xl text-left text-white">
-                <p class="text-xs">UP TO</p>
-                <p class="text-3xl font-extrabold">${offer.discount || 0}%</p>
-                <p class="text-xl font-bold">DISCOUNT</p>
+        <div class="command-card offer-card group flex flex-col">
+          <div class="relative w-full h-56 overflow-hidden">
+            <img src="${offer.image_url}" class="w-full h-full object-cover transform group-hover:scale-105 transition duration-700" onerror="this.src='offer/MER.jpg'">
+            <div class="absolute inset-0" style="background: linear-gradient(180deg, transparent 25%, rgba(11,15,23,0.95) 100%);"></div>
+            <div class="absolute top-4 left-4 px-3.5 py-1.5 rounded-xl text-black font-extrabold flex items-center gap-1 shadow-lg"
+              style="background: var(--gold);">
+              <span class="text-lg">${offer.discount || offer.discount_percent || 0}%</span>
+              <span class="text-[10px] uppercase tracking-widest">Off</span>
             </div>
-            <div class="absolute bottom-6 left-6 text-left text-white w-[80%]">
-                <h3 class="text-2xl font-bold">${offer.title}</h3>
-                <p class="text-sm text-gray-200 mb-3">${offer.description || ''}</p>
-                <a href="${targetPage}" class="px-5 py-2 bg-white text-black rounded-full font-semibold hover:bg-gray-300 transition inline-block">Explore Now</a>
+          </div>
+
+          <div class="p-7 flex flex-col flex-grow">
+            <p class="text-[10px] font-bold uppercase tracking-[0.24em] mb-1.5" style="color: var(--gold);">
+              ${offer.category || "All Classes"}
+            </p>
+            <h3 class="font-syne text-xl font-bold text-white mb-2">${offer.title}</h3>
+            <p class="text-xs text-gray-400 leading-relaxed mb-6 flex-grow">${offer.description || ""}</p>
+
+            <div class="pt-4 border-t border-white border-opacity-10 flex items-center justify-between">
+              <a href="${targetPage}" class="text-xs font-bold uppercase tracking-wider text-gray-200 hover:text-yellow-400 transition">
+                Preview Fleet &rarr;
+              </a>
+              <a href="offer.html" class="text-xs font-bold uppercase tracking-wider" style="color: var(--gold);">
+                Edit
+              </a>
             </div>
+          </div>
         </div>`;
+      });
+
+      gsap.from("#dynamicOffersContainer .offer-card", {
+        y: 30,
+        opacity: 0,
+        duration: 0.75,
+        stagger: 0.1,
+        ease: "power3.out"
       });
     }
 
     checkAdmin().then(() => {
+      loadLiveStats();
       loadDynamicOffers();
     });
   </script>
