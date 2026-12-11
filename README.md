@@ -4,12 +4,18 @@
   <p><strong>A cinema-grade, dark-obsidian & champagne-gold mobility platform with live GPS telemetry, biometric identity verification, and an executive fleet command center.</strong></p>
 
   <p>
+    <a href="https://rideone-navy.vercel.app" target="_blank">
+      <img src="https://img.shields.io/badge/LIVE_DEMO-rideone--navy.vercel.app-d4af37?style=for-the-badge&logo=vercel&logoColor=05070b" alt="Live Demo" />
+    </a>
     <img src="https://img.shields.io/badge/Frontend-HTML5%20%7C%20TailwindCSS-0f172a?style=for-the-badge&logo=tailwindcss&logoColor=38bdf8" alt="Tailwind CSS" />
     <img src="https://img.shields.io/badge/Animations-GSAP%20%7C%20Lenis-0f172a?style=for-the-badge&logo=greensock&logoColor=88ce02" alt="GSAP" />
     <img src="https://img.shields.io/badge/Backend-Supabase-0f172a?style=for-the-badge&logo=supabase&logoColor=3ecf8e" alt="Supabase" />
     <img src="https://img.shields.io/badge/Maps-Leaflet.js-0f172a?style=for-the-badge&logo=leaflet&logoColor=199900" alt="Leaflet" />
-    <img src="https://img.shields.io/badge/Deploy-Vercel-0f172a?style=for-the-badge&logo=vercel&logoColor=white" alt="Vercel" />
   </p>
+
+  <h3>
+    🌐 <a href="https://rideone-navy.vercel.app" target="_blank">Launch Live Application &rarr;</a>
+  </h3>
 
 </div>
 
@@ -21,9 +27,17 @@
 
 ---
 
-## 📸 Interface Preview
+## 🌐 Live Demo & Quick Access
 
-> **Setup Tip:** Create a `screenshots/` folder in your repository root and save your captures using the filenames below so GitHub renders your gallery automatically.
+* **Production URL:** [https://rideone-navy.vercel.app](https://rideone-navy.vercel.app)
+* **Customer Showroom:** `/` (`home.html`) — Browse fleets, view live promotional offers, and reserve vehicles.
+* **Concierge Checkout:** `/booking.html` — Interactive Leaflet route picker, hourly fare calculator, and biometric selfie verification.
+* **Live GPS Telemetry:** `/track.html` — Real-time satellite dispatch map and ETA countdown.
+* **Member & Admin Portal:** `/log.html` — Role-based login/registration for standard members and executive admins.
+
+---
+
+## 📸 Interface Preview
 
 | Showroom & Fleet Discovery | Concierge Checkout & Interactive Map |
 | :---: | :---: |
@@ -72,4 +86,3 @@ flowchart LR
     A --> C["Supabase PostgreSQL<br/>cars • booking • users • offers"]
     A --> D["Supabase Storage<br/>documents • car-images • offer-images"]
     A --> E["Leaflet.js & Nominatim<br/>Geocoding & Live Telemetry"]
-```
