@@ -68,7 +68,8 @@
 
 ```mermaid
 flowchart LR
-    A[Client Browser\nHTML5 + Tailwind + GSAP] --> B[Supabase Auth\nEmail/Password & Google OAuth]
-    A --> C[Supabase PostgreSQL\ncars | booking | users | offers]
-    A --> D[Supabase Storage\ndocuments | car-images | offer-images]
-    A --> E[Leaflet.js & Nominatim\nGeocoding & Live Telemetry]
+    A["Client Browser<br/>HTML5 • Tailwind • GSAP"] --> B["Supabase Auth<br/>Email/Password & Google OAuth"]
+    A --> C["Supabase PostgreSQL<br/>cars • booking • users • offers"]
+    A --> D["Supabase Storage<br/>documents • car-images • offer-images"]
+    A --> E["Leaflet.js & Nominatim<br/>Geocoding & Live Telemetry"]
+```
